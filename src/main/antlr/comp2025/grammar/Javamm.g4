@@ -8,51 +8,76 @@ CLASS : 'class' ;
 INT : 'int' ;
 PUBLIC : 'public' ;
 RETURN : 'return' ;
+IMPORT : 'import' ;
+EXTENDS : 'extends' ;
+MAIN : 'main' ;
+STATIC : 'static' ;
+VOID : 'void' ;
+STRING : 'String' ;
+NEW : 'new' ;
+WHILE : 'while' ;
+IF : 'if' ;
+ELSE : 'else' ;
+BOOLEAN : 'boolean' ;
+LENGTH : 'length' ;
+TRUE : 'true' ;
+FALSE : 'false' ;
+THIS : 'this' ;
 
-INTEGER : [0-9] ;
-ID : [a-zA-Z]+ ;
 
-WS : [ \t\n\r\f]+ -> skip ;
+INTEGER :  '0' | [1-9][0-9]* ;
+ID : [a-zA-Z$_][a-zA-Z$_0-9]*;
+
+WS : ([ \t\n\r\f]+ | '//'.*?[\n] | '/*'.*?'*/') -> skip ;
+
 
 program
-    : classDecl EOF
+    : (importDeclaration)* classDeclaration EOF
     ;
 
-
-classDecl
-    : CLASS name=ID
-        '{'
-        methodDecl*
-        '}'
+importDeclaration
+    : IMPORT ID ( '.' ID )* ';'
     ;
-
-varDecl
-    : type name=ID ';'
+classDeclaration
+    : CLASS ID ( EXTENDS ID )? '{' ( varDeclaration )* ( methodDeclaration )* '}'
     ;
-
+varDeclaration
+    : type ID ';'
+    ;
+methodDeclaration locals[boolean isPublic=false]
+    : (PUBLIC {$isPublic=true;})? type ID '(' ( type ID ( ',' type ID )* )? ')' '{' ( varDeclaration
+)* ( statement )* RETURN expression ';' '}'
+| (PUBLIC)? STATIC VOID MAIN '(' STRING '[' ']' ID ')' '{' ( varDeclaration
+)* ( statement )* '}'
+    ;
 type
-    : name= INT ;
-
-methodDecl locals[boolean isPublic=false]
-    : (PUBLIC {$isPublic=true;})?
-        type name=ID
-        '(' param ')'
-        '{' varDecl* stmt* '}'
+    :INT '[' ']'
+    | INT '...'
+    | BOOLEAN
+    | INT
+    | ID
     ;
-
-param
-    : type name=ID
+statement
+    :'{' ( statement )* '}'
+    | IF '(' expression ')' statement ELSE statement
+    | WHILE '(' expression ')' statement
+    | expression ';'
+    | ID '=' expression ';'
+    | ID '[' expression ']' '=' expression ';'
     ;
-
-stmt
-    : expr '=' expr ';' #AssignStmt //
-    | RETURN expr ';' #ReturnStmt
+expression
+    : expression ('&&' | '<' | '+' | '-' | '*' | '/' ) expression
+    | expression '[' expression ']'
+    | expression '.' LENGTH
+    | expression '.' ID '(' ( expression ( ',' expression )* )? ')'
+    | NEW INT '[' expression ']'
+    | NEW ID '(' ')'
+    | '!' expression
+    | '(' expression ')'
+    | '[' ( expression ( ',' expression )* )? ']'
+    | INTEGER
+    | TRUE
+    | FALSE
+    | ID
+    | THIS
     ;
-
-expr
-    : expr op= '*' expr #BinaryExpr //
-    | expr op= '+' expr #BinaryExpr //
-    | value=INTEGER #IntegerLiteral //
-    | name=ID #VarRefExpr //
-    ;
-
