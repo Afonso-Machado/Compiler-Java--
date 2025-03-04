@@ -67,12 +67,19 @@ public class TypeUtils {
             case "Parenthesized":
                 return getExprType(expr.getChild(0));
 
+            case "Type":
+                if(expr.hasAttribute("array")){
+                    return  new Type(expr.get("array"), true);
+                }
+
+                return  new Type(expr.get("typeName"), false);
                 //case "ThisReference":
             //case "Identifier":
 
 
 
         }
+        System.out.println("Should not have a speccifc type");
         // TODO: Update when there are new types
         return new Type("int", false);
     }

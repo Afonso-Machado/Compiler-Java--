@@ -1,12 +1,14 @@
-
+import M;
 class A {
 
     int[] k;
     int a;
 
-    public int f() {
+    public int f(int[] a1 , int a2, String a3) {
 
         int b;
+
+        int[] beta;
 
         // 1
         k = new int[0];

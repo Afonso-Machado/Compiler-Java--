@@ -19,7 +19,7 @@ public enum Kind {
     VAR_DECL,
     TYPE,
     METHOD_DECL,
-    PARAM, // Not being used
+    PARAM,
     STMT,
     ASSIGN_STMT,
     RETURN_STMT,

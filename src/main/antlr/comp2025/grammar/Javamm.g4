@@ -48,17 +48,21 @@ varDecl
     ;
 
 methodDecl locals[boolean isPublic=false]
-    : (PUBLIC {$isPublic=true;})? type name=ID '(' ( type ID ( ',' type ID )* )? ')'
+    : (PUBLIC {$isPublic=true;})? type name=ID '(' ( param ( ',' param )* )? ')'
         '{' ( varDecl )* ( stmt )* rStmt '}'
     | (PUBLIC)? STATIC VOID MAIN '(' STRING '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
+    ;
+
+param
+    :type name=ID #Parameter
     ;
 
 type
     : array= INT '[' ']'
     | INT '...'
     | BOOLEAN
-    | STRING
-    | name= INT
+    | typeName=STRING
+    | typeName=INT
     | ID
     ;
 
