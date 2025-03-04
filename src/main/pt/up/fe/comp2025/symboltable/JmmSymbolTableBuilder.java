@@ -56,8 +56,10 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            // TODO: After you add more types besides 'int', you will have to update this
-            var returnType = TypeUtils.newIntType();
+            var returnExprNode = method.getChildren(RETURN_STMT).getFirst().getChild(0);
+
+            var returnType = TypeUtils.getExprType(returnExprNode);
+            System.out.println(returnType);
             map.put(name, returnType);
         }
 

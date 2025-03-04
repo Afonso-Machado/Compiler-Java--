@@ -32,52 +32,65 @@ WS : ([ \t\n\r\f]+ | '//'.*?[\n] | '/*'.*?'*/') -> skip ;
 
 
 program
-    : (importDeclaration)* classDeclaration EOF
+    : (importDecl)* classDecl EOF
     ;
 
-importDeclaration
-    : IMPORT ID ( '.' ID )* ';'
+importDecl
+    : IMPORT name=ID ( '.' ID )* ';'
     ;
-classDeclaration
-    : CLASS ID ( EXTENDS ID )? '{' ( varDeclaration )* ( methodDeclaration )* '}'
+
+classDecl
+    : CLASS name=ID ( EXTENDS ID )? '{' ( varDecl )* ( methodDecl )* '}'
     ;
-varDeclaration
-    : type ID ';'
+
+varDecl
+    : type name=ID ';'
     ;
-methodDeclaration locals[boolean isPublic=false]
-    : (PUBLIC {$isPublic=true;})? type ID '(' ( type ID ( ',' type ID )* )? ')' '{' ( varDeclaration
-)* ( statement )* RETURN expression ';' '}'
-| (PUBLIC)? STATIC VOID MAIN '(' STRING '[' ']' ID ')' '{' ( varDeclaration
-)* ( statement )* '}'
+
+methodDecl locals[boolean isPublic=false]
+    : (PUBLIC {$isPublic=true;})? type name=ID '(' ( type ID ( ',' type ID )* )? ')'
+        '{' ( varDecl )* ( stmt )* rStmt '}'
+    | (PUBLIC)? STATIC VOID MAIN '(' STRING '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
     ;
+
 type
-    :INT '[' ']'
+    : array= INT '[' ']'
     | INT '...'
     | BOOLEAN
-    | INT
+    | STRING
+    | name= INT
     | ID
     ;
-statement
-    :'{' ( statement )* '}'
-    | IF '(' expression ')' statement ELSE statement
-    | WHILE '(' expression ')' statement
-    | expression ';'
-    | ID '=' expression ';'
-    | ID '[' expression ']' '=' expression ';'
+
+stmt
+    :'{' ( stmt )* '}' #Closure
+    | IF '(' expr ')' stmt ELSE stmt #ConditionalStmt
+    | WHILE '(' expr ')' stmt #WhileStmt
+    | expr ';' #Expression
+    | name=ID '=' value=expr ';' #AssignStmt
+    | array=ID '[' size=expr ']' '=' value=expr ';' #ArrayAssignStmt
     ;
-expression
-    : expression ('&&' | '<' | '+' | '-' | '*' | '/' ) expression
-    | expression '[' expression ']'
-    | expression '.' LENGTH
-    | expression '.' ID '(' ( expression ( ',' expression )* )? ')'
-    | NEW INT '[' expression ']'
-    | NEW ID '(' ')'
-    | '!' expression
-    | '(' expression ')'
-    | '[' ( expression ( ',' expression )* )? ']'
-    | INTEGER
-    | TRUE
-    | FALSE
-    | ID
-    | THIS
+
+expr
+    : expr op= ( '*' | '/' ) expr #BinaryOp
+    | expr op= ( '+' | '-' ) expr #BinaryOp
+    | expr op= '<' expr  #BinaryOp
+    | expr op= '&&' expr #BinaryOp
+    | expr '[' expr ']' #ArrayAccess
+    | expr '.' LENGTH #LengthAccess
+    | expr '.' ID '(' ( expr ( ',' expr )* )? ')' #MethodCall
+    | NEW INT '[' expr ']' #ArrayCreation
+    | NEW name=ID '(' ')' #ObjectCreation
+    | '!' expr #UnaryOp
+    | '(' expr ')' #Parenthesized
+    | '[' ( expr ( ',' expr )* )? ']' #ArrayLiteral
+    | value=INTEGER #Integer
+    | TRUE #BooleanLiteral
+    | FALSE #BooleanLiteral
+    | name=ID #Identifier
+    | THIS #ThisReference
+    ;
+
+rStmt
+    : RETURN expr ';' #ReturnStmt
     ;

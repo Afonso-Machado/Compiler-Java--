@@ -19,14 +19,14 @@ public enum Kind {
     VAR_DECL,
     TYPE,
     METHOD_DECL,
-    PARAM,
+    PARAM, // Not being used
     STMT,
     ASSIGN_STMT,
     RETURN_STMT,
     EXPR,
-    BINARY_EXPR,
-    INTEGER_LITERAL,
-    VAR_REF_EXPR;
+    BINARY_EXPR, // Not being used
+    INTEGER_LITERAL, // Not being used
+    VAR_REF_EXPR; // Not being used
 
 
     private final String name;

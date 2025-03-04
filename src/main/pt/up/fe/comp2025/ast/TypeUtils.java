@@ -27,6 +27,7 @@ public class TypeUtils {
         var name = typeNode.get("name");
         var isArray = false;
 
+
         return new Type(name, isArray);
     }
 
@@ -37,8 +38,41 @@ public class TypeUtils {
      * @param expr
      * @return
      */
-    public Type getExprType(JmmNode expr) {
+    public static Type getExprType(JmmNode expr) {
+        String kind=expr.getKind();
 
+        switch(kind){
+            case "BinaryOp":
+                String operation=expr.get("op");
+                if(operation.equals("+") || operation.equals("-") || operation.equals("*") || operation.equals("/")){
+                   return  new Type("int", false);
+                }
+                if(operation.equals("<") || operation.equals("&&")){
+                    return new Type("boolean", false);
+                }
+                break;
+
+            case "UnaryOp", "BooleanLiteral":
+                  return new Type("boolean", false);
+
+            case "ArrayAccess", "LengthAccess", "Integer":
+                return new Type("int", false);
+
+            case "ArrayCreation":
+                return new Type("int", true);
+
+            case "ObjectCreation":
+                return new Type(expr.get("name"), false);
+
+            case "Parenthesized":
+                return getExprType(expr.getChild(0));
+
+                //case "ThisReference":
+            //case "Identifier":
+
+
+
+        }
         // TODO: Update when there are new types
         return new Type("int", false);
     }
