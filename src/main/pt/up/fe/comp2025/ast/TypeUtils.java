@@ -67,14 +67,13 @@ public class TypeUtils {
             case "Parenthesized":
                 return getExprType(expr.getChild(0));
 
-            case "Type":
+            case "Type": //TODO::POR ISTO NUMA FUNÇÃO À PARTE
                 if(expr.hasAttribute("array")){
                     return  new Type(expr.get("array"), true);
                 }
                 return  new Type(expr.get("typeName"), false);
                 //case "ThisReference":
             //case "Identifier":
-
 
 
         }

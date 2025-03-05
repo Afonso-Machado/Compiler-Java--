@@ -50,7 +50,7 @@ varDecl
 methodDecl locals[boolean isPublic=false]
     : (PUBLIC {$isPublic=true;})? type name=ID '(' ( param ( ',' param )* )? ')'
         '{' ( varDecl )* ( stmt )* rStmt '}'
-    | (PUBLIC)? STATIC type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}'
+    | (PUBLIC)? STATIC type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}' //TODO::VER SE O STATIC INT É PERMITIDO
     ;
 
 param
