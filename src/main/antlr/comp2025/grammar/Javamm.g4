@@ -50,7 +50,7 @@ varDecl
 methodDecl locals[boolean isPublic=false]
     : (PUBLIC {$isPublic=true;})? type name=ID '(' ( param ( ',' param )* )? ')'
         '{' ( varDecl )* ( stmt )* rStmt '}'
-    | (PUBLIC)? STATIC VOID MAIN '(' STRING '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
+    | (PUBLIC)? STATIC type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
 param
@@ -59,11 +59,13 @@ param
 
 type
     : array= INT '[' ']'
+    | array= STRING '[' ']'
     | INT '...'
-    | BOOLEAN
+    | typeName=BOOLEAN
     | typeName=STRING
     | typeName=INT
-    | ID
+    | typeName=ID
+    | typeName=VOID
     ;
 
 stmt

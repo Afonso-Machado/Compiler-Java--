@@ -37,7 +37,6 @@ public class JmmSymbolTableBuilder {
     public JmmSymbolTable build(JmmNode root) {
 
         reports = new ArrayList<>();
-
         var classDecl = root.getChildren(CLASS_DECL).get(0);
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
         String className = classDecl.get("name");
@@ -55,9 +54,8 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            var returnExprNode = method.getChildren(RETURN_STMT).getFirst().getChild(0);
-
-            var returnType = TypeUtils.getExprType(returnExprNode);
+            var returnExprNode = method.getChildren(TYPE);
+            var returnType = TypeUtils.getExprType(returnExprNode.get(0));
             System.out.println(returnType);
             map.put(name, returnType);
         }

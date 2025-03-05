@@ -1,62 +1,27 @@
-import M;
-class A {
 
-    int[] k;
-    int a;
+class MethodsAndFields{
+	int field1;
+	boolean field2;
+	MethodsAndFields field3;
 
-    public int f(int[] a1 , int a2, String a3) {
+	public int getField1(){
+		return field1;
+	}
 
-        int b;
+	public boolean getField2(){
+		return field2;
+	}
 
-        int[] beta;
+	public MethodsAndFields getField3(){
+		return field3;
+	}
 
-        // 1
-        k = new int[0];
+	public int[] all(int a, boolean b, MethodsAndFields maf){
+		int[] c;
+		return c;
+	}
 
-        // 2
-        //k[0] = 1;
+	public static void main(String[] args){
 
-        // 3
-        //a = k[0];
-
-        // 4
-        //b = k[0];
-
-        // 5
-        return 0;
-    }
+	}
 }
-/**/
-/*
-class A {
-    boolean a;
-
-    public boolean foo() {
-
-        return !a;
-    }
-
-    public boolean bar() {
-
-        return a;
-    }
-}
-/**/
-/*
-class A {
-    boolean a;
-
-    public boolean foo() {
-
-        int b;
-        boolean c;
-
-        if(c) {
-            return !a;
-        } else {
-            return a;
-        }
-
-    }
-}
-/**/

@@ -71,7 +71,6 @@ public class TypeUtils {
                 if(expr.hasAttribute("array")){
                     return  new Type(expr.get("array"), true);
                 }
-
                 return  new Type(expr.get("typeName"), false);
                 //case "ThisReference":
             //case "Identifier":
@@ -79,8 +78,6 @@ public class TypeUtils {
 
 
         }
-        System.out.println("Should not have a speccifc type");
-        // TODO: Update when there are new types
         return new Type("int", false);
     }
 
