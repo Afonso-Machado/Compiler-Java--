@@ -32,7 +32,7 @@ WS : ([ \t\n\r\f]+ | '//'.*?[\n] | '/*'.*?'*/') -> skip ;
 
 
 program
-    : (importDecl)* classDecl EOF
+    : (importDecl)* classNode=classDecl EOF
     ;
 
 importDecl
@@ -40,63 +40,59 @@ importDecl
     ;
 
 classDecl
-    : CLASS name=ID ( EXTENDS ID )? '{' ( varDecl )* ( methodDecl )* '}'
+    : CLASS name=ID ( EXTENDS superName=ID )? '{' ( varDecl )* ( methodDecl )* '}'
     ;
 
 varDecl
-    : type name=ID ';'
+    : typeNode=type name=ID ';'
     ;
 
-methodDecl locals[boolean isPublic=false]
-    : (PUBLIC {$isPublic=true;})? type name=ID '(' ( param ( ',' param )* )? ')'
-        '{' ( varDecl )* ( stmt )* rStmt '}'
-    | (PUBLIC)? STATIC type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}' //TODO::VER SE O STATIC INT É PERMITIDO
+methodDecl locals[boolean isPublic=false, boolean isStatic=false]
+    : (PUBLIC {$isPublic=true;})? returnType=type name=ID '(' ( param ( ',' param )* )? ')'
+        '{' ( varDecl )* ( stmt )* expr '}'
+    | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
 param
-    :type name=ID #Parameter
+    :typeNode=type name=ID #Parameter
     ;
 
-type
-    : array= INT '[' ']'
-    | array= STRING '[' ']'
-    | INT '...'
-    | typeName=BOOLEAN
-    | typeName=STRING
-    | typeName=INT
-    | typeName=ID
-    | typeName=VOID
+type locals[boolean isArray=false, boolean isVararg=false]
+    : name=INT '[' ']' {$isArray=true;}
+    | name=STRING '[' ']' {$isArray=true;}
+    | name=INT '...' {$isVararg=true;}
+    | name=BOOLEAN
+    | name=INT
+    | name=ID
+    | name=VOID
     ;
 
 stmt
-    :'{' ( stmt )* '}' #Closure
-    | IF '(' expr ')' stmt ELSE stmt #ConditionalStmt
-    | WHILE '(' expr ')' stmt #WhileStmt
-    | expr ';' #Expression
-    | name=ID '=' value=expr ';' #AssignStmt
-    | array=ID '[' size=expr ']' '=' value=expr ';' #ArrayAssignStmt
+    :'{' ( stmt )* '}' #ScopeStmt
+    | IF '(' cond=expr ')' then=stmt ELSE elseStmt=stmt #IfStmt
+    | WHILE '(' cond=expr ')' body=stmt #WhileStmt
+    | expr ';' #ExprStmt
+    | expr '[' expr ']' '=' expr ';' #ArrayAssignStmt
+    | expr '=' expr ';' #AssignStmt
     ;
 
 expr
-    : expr op= ( '*' | '/' ) expr #BinaryOp
+    : expr '[' expr ']' #ArrayAccess
+    | expr '.' call=ID '(' ( expr ( ',' expr )* )? ')' #MethodCall
+    | expr '.' LENGTH #ArrayLength
+    | '!' expr #Not
+    | expr op= ( '*' | '/' ) expr #BinaryOp
     | expr op= ( '+' | '-' ) expr #BinaryOp
     | expr op= '<' expr  #BinaryOp
     | expr op= '&&' expr #BinaryOp
-    | expr '[' expr ']' #ArrayAccess
-    | expr '.' LENGTH #LengthAccess
-    | expr '.' ID '(' ( expr ( ',' expr )* )? ')' #MethodCall
-    | NEW INT '[' expr ']' #ArrayCreation
-    | NEW name=ID '(' ')' #ObjectCreation
-    | '!' expr #UnaryOp
+    | NEW name=ID '(' ')' #NewClass
+    | NEW INT '[' expr ']' #NewArray
     | '(' expr ')' #Parenthesized
     | '[' ( expr ( ',' expr )* )? ']' #ArrayLiteral
-    | value=INTEGER #Integer
-    | TRUE #BooleanLiteral
-    | FALSE #BooleanLiteral
-    | name=ID #Identifier
-    | THIS #ThisReference
-    ;
-
-rStmt
-    : RETURN expr ';' #ReturnStmt
+    | value=INTEGER #IntegerLiteral
+    | value=TRUE #BooleanLiteral
+    | value=FALSE #BooleanLiteral
+    | name=ID #VarRefExpr
+    | THIS #This
+    | RETURN expr ';' #ReturnStmt
     ;
