@@ -49,7 +49,7 @@ varDecl
 
 methodDecl locals[boolean isPublic=false, boolean isStatic=false]
     : (PUBLIC {$isPublic=true;})? returnType=type name=ID '(' ( param ( ',' param )* )? ')'
-        '{' ( varDecl )* ( stmt )* expr '}'
+        '{' ( varDecl )* ( stmt )* stmt '}'
     | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
@@ -60,9 +60,10 @@ param
 type locals[boolean isArray=false, boolean isVararg=false]
     : name=INT '[' ']' {$isArray=true;}
     | name=STRING '[' ']' {$isArray=true;}
-    | name=INT '...' {$isVararg=true;}
+    | name=INT '...' {$isArray=true; $isVararg=true;}
     | name=BOOLEAN
     | name=INT
+    | name=STRING
     | name=ID
     | name=VOID
     ;
@@ -74,25 +75,25 @@ stmt
     | expr ';' #ExprStmt
     | expr '[' expr ']' '=' expr ';' #ArrayAssignStmt
     | expr '=' expr ';' #AssignStmt
+    | RETURN expr ';' #ReturnStmt
     ;
 
 expr
-    : expr '[' expr ']' #ArrayAccess
+    : '(' expr ')' #Parenthesized
+    | expr '[' expr ']' #ArrayAccess
+    | NEW name=ID '(' ')' #NewClass
+    | NEW INT '[' expr ']' #NewArray
     | expr '.' call=ID '(' ( expr ( ',' expr )* )? ')' #MethodCall
     | expr '.' LENGTH #ArrayLength
     | '!' expr #Not
-    | expr op= ( '*' | '/' ) expr #BinaryOp
-    | expr op= ( '+' | '-' ) expr #BinaryOp
-    | expr op= '<' expr  #BinaryOp
-    | expr op= '&&' expr #BinaryOp
-    | NEW name=ID '(' ')' #NewClass
-    | NEW INT '[' expr ']' #NewArray
-    | '(' expr ')' #Parenthesized
+    | expr op= ( '*' | '/' ) expr #BinaryExpr
+    | expr op= ( '+' | '-' ) expr #BinaryExpr
+    | expr op= '<' expr  #BinaryExpr
+    | expr op= '&&' expr #BinaryExpr
     | '[' ( expr ( ',' expr )* )? ']' #ArrayLiteral
     | value=INTEGER #IntegerLiteral
     | value=TRUE #BooleanLiteral
     | value=FALSE #BooleanLiteral
     | name=ID #VarRefExpr
     | THIS #This
-    | RETURN expr ';' #ReturnStmt
     ;

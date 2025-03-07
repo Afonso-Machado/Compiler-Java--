@@ -10,6 +10,7 @@ import pt.up.fe.comp2025.ast.TypeUtils;
 import pt.up.fe.specs.util.SpecsCheck;
 
 import java.util.ArrayList;
+import java.util.Optional;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,26 +38,52 @@ public class JmmSymbolTableBuilder {
     public JmmSymbolTable build(JmmNode root) {
 
         reports = new ArrayList<>();
-        var classDecl = root.getChildren(CLASS_DECL).get(0);
+
+        var imports = buildImports(root);
+        var classDecl = root.getChildren(CLASS_DECL).getFirst();
         SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
         String className = classDecl.get("name");
+        Optional<String> superName = classDecl.getOptional("superName");
+        var fields = buildFields(classDecl);
         var methods = buildMethods(classDecl);
         var returnTypes = buildReturnTypes(classDecl);
         var params = buildParams(classDecl);
         var locals = buildLocals(classDecl);
 
-        return new JmmSymbolTable(className, methods, returnTypes, params, locals);
+        return new JmmSymbolTable(imports,
+                                  className,
+                                  superName.orElse(null),
+                                  fields,
+                                  methods,
+                                  returnTypes,
+                                  params,
+                                  locals);
     }
 
+    private List<String> buildImports(JmmNode classDecl) {
+
+        var imports = classDecl.getChildren(IMPORT_DECL).stream()
+                .map(importNode -> importNode.get("name"))
+                .toList();
+
+        return imports;
+    }
+
+    private List<Symbol> buildFields(JmmNode classDecl) {
+        return classDecl.getChildren(VAR_DECL).stream()
+                .map(field -> new Symbol(TypeUtils.convertType(field.getObject("typeNode", JmmNode.class)), field.get("name")))
+                .toList();
+    }
 
     private Map<String, Type> buildReturnTypes(JmmNode classDecl) {
         Map<String, Type> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
-            var returnExprNode = method.getChildren(TYPE);
-            var returnType = TypeUtils.getExprType(returnExprNode.get(0));
-            System.out.println(returnType);
+            var returnTypeNode = method.getObject("returnType", JmmNode.class);
+
+            var returnType = TypeUtils.convertType(returnTypeNode);
+
             map.put(name, returnType);
         }
 
@@ -69,10 +96,11 @@ public class JmmSymbolTableBuilder {
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
+
             var params = method.getChildren(PARAM).stream()
-                    .map(param -> new Symbol(TypeUtils.getExprType(param.getChild(0)), param.get("name")))
+                    .map(param -> new Symbol(TypeUtils.convertType(param.getObject("typeNode", JmmNode.class)), param.get("name")))
                     .toList();
-            System.out.println(params);
+
             map.put(name, params);
         }
 
@@ -86,10 +114,8 @@ public class JmmSymbolTableBuilder {
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             var name = method.get("name");
             var locals = method.getChildren(VAR_DECL).stream()
-
-                    .map(varDecl -> new Symbol(TypeUtils.getExprType(varDecl.getChild(0)), varDecl.get("name")))
+                    .map(varDecl -> new Symbol(TypeUtils.convertType(varDecl.getObject("typeNode", JmmNode.class)), varDecl.get("name")))
                     .toList();
-            System.out.println(locals);
 
             map.put(name, locals);
         }

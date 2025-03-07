@@ -42,6 +42,9 @@ public class Launcher {
         JmmSemanticsResult semanticsResult = sema.semanticAnalysis(parserResult);
         TestUtils.noErrors(semanticsResult.getReports());
 
+        // Print Symbol Table
+        System.out.println("Symbol table:");
+        System.out.println(semanticsResult.getSymbolTable().print());
 
         // Optimization stage
         JmmOptimizationImpl ollirGen = new JmmOptimizationImpl();
