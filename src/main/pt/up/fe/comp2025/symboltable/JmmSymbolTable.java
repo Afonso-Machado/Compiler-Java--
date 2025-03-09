@@ -87,5 +87,22 @@ public class JmmSymbolTable extends AJmmSymbolTable {
         return print();
     }
 
+    public Type getVariableType(String varName, String methodName) {
+        // Look up variable in local variables first, then parameters, then fields
+        return this.getLocalVariables(methodName).stream()
+                .filter(var -> var.getName().equals(varName))
+                .map(Symbol::getType)
+                .findFirst()
+                .or(() -> this.getParameters(methodName).stream()
+                        .filter(param -> param.getName().equals(varName))
+                        .map(Symbol::getType)
+                        .findFirst())
+                .or(() -> this.getFields().stream()
+                        .filter(field -> field.getName().equals(varName))
+                        .map(Symbol::getType)
+                        .findFirst())
+                .orElseThrow(() -> new RuntimeException("Variable '" + varName + "' not found in symbol table."));
+    }
+
 
 }
