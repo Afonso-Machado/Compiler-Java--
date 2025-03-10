@@ -10,6 +10,6 @@ class BoolTimesInt {
 
         a = 10;
         b = true;
-        return b * a;
+        return a * b;
     }
 }

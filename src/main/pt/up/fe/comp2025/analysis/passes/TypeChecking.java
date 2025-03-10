@@ -157,13 +157,13 @@ public class TypeChecking extends AnalysisVisitor {
         JmmNode right = binaryExpr.getChild(1);
         String operator = binaryExpr.get("op");
 
-        Type leftType = Kind.check(left, Kind.INTEGER_LITERAL, Kind.BOOLEAN_LITERAL)
-                ? TypeUtils.getExprType(left)
-                : getVariableType(left, table);
+        Type leftType = Kind.VAR_REF_EXPR.check(left)
+                ? getVariableType(left, table)
+                : TypeUtils.getExprType(left);
 
-        Type rightType = Kind.check(right, Kind.INTEGER_LITERAL, Kind.BOOLEAN_LITERAL)
-                ? TypeUtils.getExprType(right)
-                : getVariableType(right, table);
+        Type rightType = Kind.VAR_REF_EXPR.check(right)
+                ? getVariableType(right, table)
+                : TypeUtils.getExprType(right);
         switch (operator) {
             case "+", "-", "*", "/":
                 checkOperandTypes(binaryExpr, leftType, rightType, "int", operator);
