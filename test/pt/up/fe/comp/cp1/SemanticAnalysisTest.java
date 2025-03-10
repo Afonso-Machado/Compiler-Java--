@@ -35,12 +35,14 @@ public class SemanticAnalysisTest {
     @Test
     public void boolTimesInt() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/BoolTimesInt.jmm"));
+
         TestUtils.mustFail(result);
     }
 
     @Test
     public void arrayPlusInt() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayPlusInt.jmm"));
+        System.out.println(result.getSymbolTable().print());
         TestUtils.mustFail(result);
     }
 
@@ -72,12 +74,14 @@ public class SemanticAnalysisTest {
     @Test
     public void objectAssignmentPassExtends() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ObjectAssignmentPassExtends.jmm"));
+        System.out.println(result.getSymbolTable().print());
         TestUtils.noErrors(result);
     }
 
     @Test
     public void objectAssignmentPassImports() {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ObjectAssignmentPassImports.jmm"));
+        System.out.println(result.getSymbolTable().print());
         TestUtils.noErrors(result);
     }
 
@@ -103,6 +107,8 @@ public class SemanticAnalysisTest {
     public void callToMethodAssumedInExtends() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/CallToMethodAssumedInExtends.jmm"));
+        System.out.println(result.getSymbolTable().print());
+
         TestUtils.noErrors(result);
     }
 
@@ -117,8 +123,8 @@ public class SemanticAnalysisTest {
     public void incompatibleArguments() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/IncompatibleArguments.jmm"));
+        System.out.println(result.getSymbolTable().print());
         TestUtils.mustFail(result);
-        System.out.println(result.getReports());
     }
 
     @Test
@@ -140,6 +146,7 @@ public class SemanticAnalysisTest {
     public void varargs() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/Varargs.jmm"));
+        System.out.println(result.getSymbolTable().print());
         TestUtils.noErrors(result);
     }
 
@@ -155,6 +162,7 @@ public class SemanticAnalysisTest {
     public void arrayInit() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ArrayInit.jmm"));
+        System.out.println(result.getSymbolTable().print());
         TestUtils.noErrors(result);
     }
 

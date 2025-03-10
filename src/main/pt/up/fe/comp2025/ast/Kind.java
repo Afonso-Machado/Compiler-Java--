@@ -15,27 +15,43 @@ import java.util.Set;
  */
 public enum Kind {
     PROGRAM,
+    IMPORT_DECL,
     CLASS_DECL,
     VAR_DECL,
     TYPE,
     METHOD_DECL,
-    PARAM, // Not being used
+    PARAM,
     STMT,
+    SCOPE_STMT,
+    IF_STMT,
+    WHILE_STMT,
+    EXPR_STMT,
+    ARRAY_ASSIGN_STMT,
     ASSIGN_STMT,
     RETURN_STMT,
     EXPR,
-    BINARY_EXPR, // Not being used
-    INTEGER_LITERAL, // Not being used
-    VAR_REF_EXPR; // Not being used
+    ARRAY_ACCESS,
+    METHOD_CALL,
+    ARRAY_LENGTH,
+    NOT,
+    BINARY_EXPR,
+    NEW_CLASS,
+    NEW_ARRAY,
+    PARENTHESIZED,
+    ARRAY_LITERAL,
+    INTEGER_LITERAL,
+    BOOLEAN_LITERAL,
+    VAR_REF_EXPR,
+    THIS;
 
 
     private final String name;
 
-    private Kind(String name) {
+    Kind(String name) {
         this.name = name;
     }
 
-    private Kind() {
+    Kind() {
         this.name = SpecsStrings.toCamelCase(name(), "_", true);
     }
 
