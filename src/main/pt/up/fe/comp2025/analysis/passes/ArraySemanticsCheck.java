@@ -153,7 +153,7 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
     }
 
 
-    private boolean isVarargsParameter(JmmNode varRef, SymbolTable table, String currentMethod) {
+    public boolean isVarargsParameter(JmmNode varRef, SymbolTable table, String currentMethod) {
         String varName = varRef.get("name");
 
         return table.getParameters(currentMethod).stream()
