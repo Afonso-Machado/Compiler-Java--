@@ -98,8 +98,12 @@ public class JmmSymbolTableBuilder {
             var name = method.get("name");
 
             var params = method.getChildren(PARAM).stream()
-                    .map(param -> new Symbol(TypeUtils.convertType(param.getObject("typeNode", JmmNode.class)), param.get("name")))
-                    .toList();
+                    .map(param -> {
+                        var typeNode = param.getObject("typeNode", JmmNode.class);
+                        var type = TypeUtils.convertType(typeNode);
+                        System.out.println("Parameter: " + param.get("name") + ", isVarArg: " + type.getObject("isVarArg")); // Debugging
+                        return new Symbol(type, param.get("name"));
+                    })                    .toList();
 
             map.put(name, params);
         }

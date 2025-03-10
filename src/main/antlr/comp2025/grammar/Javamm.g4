@@ -57,10 +57,10 @@ param
     :typeNode=type name=ID #Parameter
     ;
 
-type locals[boolean isArray=false, boolean isVararg=false]
+type locals[boolean isArray=false, boolean isVarArg=false]
     : name=INT '[' ']' {$isArray=true;}
     | name=STRING '[' ']' {$isArray=true;}
-    | name=INT '...' {$isArray=true; $isVararg=true;}
+    | name=INT '...' {$isArray=true; $isVarArg=true;}
     | name=BOOLEAN
     | name=INT
     | name=STRING

@@ -31,15 +31,32 @@ public class TypeChecking extends AnalysisVisitor {
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
         currentMethod = method.get("name");
+        List<JmmNode> parameters = method.getChildren().stream()
+                .filter(child -> child.getKind().equals("Parameter"))
+                .toList();
+        for (int i = 0; i < parameters.size(); i++) {
+            JmmNode param = parameters.get(i);
+
+            if (isVarargsParameter(param,table,currentMethod)) { // Se for int[]
+                if (i != parameters.size() - 1) { // Se não for o último parâmetro, erro!
+                    addReport(Report.newError(
+                            Stage.SEMANTIC,
+                            Integer.parseInt(param.get("lineStart")),
+                            Integer.parseInt(param.get("colStart")),
+                            String.format("Varargs ('int...') must be the last parameter in method '%s'.", currentMethod),
+                            null
+                    ));
+                }
+            }
+
+        }
         return null;
     }
 
     private Void visitMethodCall(JmmNode node,SymbolTable table) {
         String methodName = node.get("call");
         JmmNode caller = node.getChild(0);
-        System.out.println(caller);
-        Type callerType = Kind.VAR_REF_EXPR.check(caller) ? getVariableType(caller, table) : TypeUtils.getExprType(caller);
-        System.out.println(callerType);
+        Type callerType = Kind.VAR_REF_EXPR.check(caller)  ? getVariableType(caller, table) : TypeUtils.getExprType(caller);
         // Se for uma classe importada, assume o tipo e não dá erro
         if (isImportedType(callerType, table) || extendsImportedType(callerType, table)) {
             return null;
@@ -56,27 +73,79 @@ public class TypeChecking extends AnalysisVisitor {
         // Obtém os parâmetros esperados do método
         List<Symbol> expectedParams = table.getParameters(methodName);
 
-        // Obtém os argumentos passados na chamada do método
-        List<JmmNode> passedArgs = node.getChildren().subList(1, node.getChildren().size());
-
-        if (expectedParams!=null && expectedParams.size() != passedArgs.size() ) {
+        // Check if expectedParams is null
+        if (expectedParams == null) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     Integer.parseInt(node.get("lineStart")),
                     Integer.parseInt(node.get("colStart")),
-                    String.format("Method '%s' expects %d arguments, but got %d.",
-                            methodName, expectedParams.size(), passedArgs.size()),
+                    "Method '" + methodName + "' not declared in the class.",
                     null
             ));
             return null;
         }
-        if(expectedParams!=null) {
-            // Verifica se os tipos dos argumentos batem certo
-            for (int i = 0; i < expectedParams.size(); i++) {
-                Type expectedType = expectedParams.get(i).getType();
-                Type actualType = Kind.VAR_REF_EXPR.check(passedArgs.get(i)) ?
-                        getVariableType(passedArgs.get(i), table) : TypeUtils.getExprType(passedArgs.get(i));
 
+        // Obtém os argumentos passados na chamada do método (skip no primeiro nó, que é o nome do método)
+        List<JmmNode> passedArgs = node.getChildren().subList(1, node.getChildren().size());
+
+
+        int expectedSize = expectedParams.size();
+        boolean hasVarargs = false;
+
+        if (expectedSize > 0) {
+            // Obtém o último parâmetro da assinatura do método a partir da tabela de símbolos
+            Symbol lastParam = expectedParams.getLast();
+            // Verifica se este último parâmetro é varargs
+            hasVarargs = Boolean.TRUE.equals(lastParam.getType().getObject("isVarArg"));
+        }
+
+        if (hasVarargs) {
+            int fixedParamCount = expectedSize - 1;
+            if (passedArgs.size() < fixedParamCount) {
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        Integer.parseInt(node.get("lineStart")),
+                        Integer.parseInt(node.get("colStart")),
+                        String.format("Method '%s' expects at least %d arguments, but got %d.",
+                                methodName, fixedParamCount, passedArgs.size()),
+                        null
+                ));
+                return null;
+            }
+        } else {
+            if (expectedSize != passedArgs.size()) {
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        Integer.parseInt(node.get("lineStart")),
+                        Integer.parseInt(node.get("colStart")),
+                        String.format("Method '%s' expects %d arguments, but got %d.",
+                                methodName, expectedSize, passedArgs.size()),
+                        null
+                ));
+                return null;
+            }
+        }
+
+        //  Loop sobre passedArgs.size() para lidar corretamente com varargs
+        for (int i = 0; i < passedArgs.size(); i++) {
+            Type actualType = Kind.VAR_REF_EXPR.check(passedArgs.get(i)) ?
+                    getVariableType(passedArgs.get(i), table) : TypeUtils.getExprType(passedArgs.get(i));
+
+            if (hasVarargs && i >= expectedSize - 1) {
+                //  Argumentos na posição do varargs: aceitamos `int[]` ou múltiplos `int`
+                if (!(actualType.isArray() && actualType.getName().equals("int")) && !actualType.getName().equals("int")) {
+                    addReport(Report.newError(
+                            Stage.SEMANTIC,
+                            passedArgs.get(i).getLine(),
+                            passedArgs.get(i).getColumn(),
+                            String.format("Argument %d of method '%s' has incorrect type. Expected 'int' or 'int[]', but found %s.",
+                                    i + 1, methodName, actualType.getName()),
+                            null
+                    ));
+                }
+            } else {
+                // Argumento normal (não varargs)
+                Type expectedType = expectedParams.get(i).getType();
                 if (!isAssignable(expectedType, actualType, table)) {
                     addReport(Report.newError(
                             Stage.SEMANTIC,
@@ -89,9 +158,9 @@ public class TypeChecking extends AnalysisVisitor {
                 }
             }
         }
+
         return null;
     }
-
     private Void visitAssignStmt(JmmNode assignStmt, SymbolTable table) {
         SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
 
@@ -229,7 +298,7 @@ public class TypeChecking extends AnalysisVisitor {
         // Se os tipos são exatamente iguais, são compatíveis
         if (expected.equals(actual)) return true;
 
-        // Se ambos forem objetos (não primitivos), verificar herança
+        // Se ambos forem objetos, verificar herança
         if (!expected.isArray() && !actual.isArray()) {
             String expectedClass = expected.getName();
             String actualClass = actual.getName();
@@ -271,4 +340,6 @@ public class TypeChecking extends AnalysisVisitor {
 
         return false;
     }
+
+
 }

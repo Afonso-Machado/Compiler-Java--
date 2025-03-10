@@ -1,11 +1,12 @@
+class Varargs {
 
-class MethodsAndFields{
-	int field1;
-	boolean field2;
-	MethodsAndFields field3;
+    public int foo() {
+        int a;
+        a = this.varargs(10, 20, 30);
+        return a;
+    }
 
-	public static void main(String[] args){
-        int args;
-        int args;
-	}
+    public int varargs(int... a) {
+        return a[0];
+    }
 }
