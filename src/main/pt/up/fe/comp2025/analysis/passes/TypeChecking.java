@@ -9,7 +9,6 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
-import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 import pt.up.fe.specs.util.SpecsCheck;
 
 import java.util.List;
@@ -17,11 +16,8 @@ import java.util.List;
 public class TypeChecking extends AnalysisVisitor {
 
     private String currentMethod;
-    private TypeUtils typeUtils;
 
-    public TypeChecking(SymbolTable table) {
-        typeUtils = new TypeUtils(table);
-    }
+
 
     @Override
     public void buildVisitor() {
@@ -39,10 +35,12 @@ public class TypeChecking extends AnalysisVisitor {
         List<JmmNode> parameters = method.getChildren().stream()
                 .filter(child -> child.getKind().equals("Parameter"))
                 .toList();
+
+        // Checking if only last argument is a VarArg
         for (int i = 0; i < parameters.size(); i++) {
             JmmNode param = parameters.get(i);
 
-            if (isVarargsParameter(param,table,currentMethod)) { // Se for int[]
+            if (param.getObject("typeNode", JmmNode.class).getBoolean("isVarArg",false)) { // Se for int[]
                 if (i != parameters.size() - 1) { // Se não for o último parâmetro, erro!
                     addReport(Report.newError(
                             Stage.SEMANTIC,
@@ -59,14 +57,21 @@ public class TypeChecking extends AnalysisVisitor {
     }
 
     private Void visitMethodCall(JmmNode node,SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
         String methodName = node.get("call");
         JmmNode caller = node.getChild(0);
-        System.out.println(caller);
         Type callerType =  typeUtils.getExprType(caller);
-        // Se for uma classe importada, assume o tipo e não dá erro
-        if (isImportedType(callerType, table) || extendsImportedType(callerType, table)) {
+
+        // Se for um metodo de uma classe importada nao interessa se chamada do metodo está bem estruturada
+        if (table.getImports().contains(callerType.getName())) {
             return null;
         }
+
+        // Se o this se referir a um method da class extendida
+        if (!table.getMethods().contains(methodName) && table.getSuper() != null) {
+            return null;
+        }
+
         if (!table.getMethods().contains(methodName) ) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
@@ -144,7 +149,7 @@ public class TypeChecking extends AnalysisVisitor {
                             passedArgs.get(i).getLine(),
                             passedArgs.get(i).getColumn(),
                             String.format("Argument %d of method '%s' has incorrect type. Expected 'int' or 'int[]', but found %s.",
-                                    i + 1, methodName, actualType.getName()),
+                                    i + 1, methodName, actualType),
                             null
                     ));
                 }
@@ -157,7 +162,7 @@ public class TypeChecking extends AnalysisVisitor {
                             passedArgs.get(i).getLine(),
                             passedArgs.get(i).getColumn(),
                             String.format("Argument %d of method '%s' has incorrect type. Expected %s but found %s.",
-                                    i + 1, methodName, expectedType.getName(), actualType.getName()),
+                                    i + 1, methodName, expectedType, actualType),
                             null
                     ));
                 }
@@ -167,11 +172,11 @@ public class TypeChecking extends AnalysisVisitor {
         return null;
     }
     private Void visitAssignStmt(JmmNode assignStmt, SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
         SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
-
-        JmmNode varRef = assignStmt.getChild(0);
-        JmmNode expr = assignStmt.getChild(1);
-        Type expectedType = getVariableType(varRef, table);
+        JmmNode varRef = assignStmt.getChild(0); //left
+        JmmNode expr = assignStmt.getChild(1); //right
+        Type expectedType = typeUtils.getExprType(varRef);
         Type actualType = typeUtils.getExprType(expr);
 
         if (!isAssignable(expectedType, actualType, table)) {
@@ -180,7 +185,7 @@ public class TypeChecking extends AnalysisVisitor {
                     assignStmt.getLine(),
                     assignStmt.getColumn(),
                     String.format("Incorrect type in assignment. Expected %s, but found %s.",
-                            expectedType.getName(), actualType.getName()),
+                            expectedType, actualType),
                     null)
             );
         }
@@ -189,18 +194,18 @@ public class TypeChecking extends AnalysisVisitor {
     }
 
     private Void visitIfStmt(JmmNode ifStmt, SymbolTable table) {
-        checkBooleanCondition(ifStmt.getChild(0), ifStmt);
+        checkBooleanCondition(ifStmt.getChild(0), ifStmt, table);
         return null;
     }
 
     private Void visitWhileStmt(JmmNode whileStmt, SymbolTable table) {
-        checkBooleanCondition(whileStmt.getChild(0), whileStmt);
+        checkBooleanCondition(whileStmt.getChild(0), whileStmt, table);
         return null;
     }
 
     private Void visitReturnStmt(JmmNode returnStmt, SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
         SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
-
         JmmNode expr = returnStmt.getChild(0);
         Type returnType =  typeUtils.getExprType(expr);
         Type expectedType = table.getReturnType(currentMethod);
@@ -211,7 +216,7 @@ public class TypeChecking extends AnalysisVisitor {
                     returnStmt.getLine(),
                     returnStmt.getColumn(),
                     String.format("Incorrect return type. Expected %s, but found %s.",
-                            expectedType.getName(), returnType.getName()),
+                            expectedType, returnType),
                     null)
             );
         }
@@ -220,13 +225,14 @@ public class TypeChecking extends AnalysisVisitor {
     }
 
     private Void visitBinaryExpr(JmmNode binaryExpr, SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
         JmmNode left = binaryExpr.getChild(0);
         JmmNode right = binaryExpr.getChild(1);
         String operator = binaryExpr.get("op");
 
         Type leftType = typeUtils.getExprType(left);
-
         Type rightType = typeUtils.getExprType(right);
+
         switch (operator) {
             case "+", "-", "*", "/":
                 checkOperandTypes(binaryExpr, leftType, rightType, "int", operator);
@@ -243,14 +249,9 @@ public class TypeChecking extends AnalysisVisitor {
 
         return null;
     }
-    private Type getVariableType(JmmNode varRef, SymbolTable table) {
-        if (!(table instanceof JmmSymbolTable jmmTable)) {
-            throw new RuntimeException("Expected JmmSymbolTable, but got " + table.getClass().getSimpleName());
-        }
 
-        return jmmTable.getVariableType(varRef.get("name"), currentMethod);
-    }
-    private void checkBooleanCondition(JmmNode condition, JmmNode stmtNode) {
+    private void checkBooleanCondition(JmmNode condition, JmmNode stmtNode, SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
         Type conditionType = typeUtils.getExprType(condition);
         if (!conditionType.getName().equals("boolean")) {
             addReport(Report.newError(
@@ -274,7 +275,6 @@ public class TypeChecking extends AnalysisVisitor {
                             operator, expectedType, expectedType, leftType.getName(), rightType.getName()),
                     null)
             );
-
         }
 
         if (!leftType.getName().equals(expectedType) || !rightType.getName().equals(expectedType)) {
@@ -297,9 +297,7 @@ public class TypeChecking extends AnalysisVisitor {
             String expectedClass = expected.getName();
             String actualClass = actual.getName();
             // Percorrer a cadeia de herança para ver se `actual` é uma subclasse de `expected`
-            while (actualClass != null && !actualClass.equals(expectedClass)) {
-                actualClass = getSuperClass(actualClass, table);
-            }
+            actualClass = getSuperClass(actualClass, table);
 
             // Se encontrou uma correspondência na hierarquia de classes, é atribuível
             return expectedClass.equals(actualClass);
@@ -313,14 +311,8 @@ public class TypeChecking extends AnalysisVisitor {
             return table.getSuper(); // Retorna a superclasse da classe principal
         }
 
-        // Se for uma classe importada, presumimos que pode herdar (pode-se melhorar)
+        // Se for uma classe importada nao se pode assumir nada!
         return null;
-    }
-
-
-    private boolean isImportedType(Type type, SymbolTable table) {
-
-        return table.getImports().contains(type.getName());
     }
 
     private boolean extendsImportedType(Type type, SymbolTable table) {

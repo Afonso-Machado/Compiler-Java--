@@ -52,7 +52,7 @@ public class TypeUtils {
         switch (kind) {
             case "Parenthesized":
                 return getExprType(expr.getChild(0));
-            case "ArrayAccess":
+            case "ArrayAccess", "BinaryExpr", "ArrayLength", "IntegerLiteral":
                 return new Type("int", false);
             case "NewClass":
                 return new Type(expr.get("name"), false);
@@ -60,18 +60,17 @@ public class TypeUtils {
                 return new Type("int", true);
             case "MethodCall":
                 return table.getReturnType(expr.get("call"));
-            case "ArrayLength", "IntegerLiteral":
-                return new Type("int", false);
             case "Not", "BooleanLiteral":
                 return new Type("boolean", false);
-            case "BinaryExpr":
-                return new Type("int", false);
             case "VarRefExpr":
+                // Get method where var ref is being used
                 JmmNode parent=expr.getParent();
                 while(!parent.getKind().equals( "MethodDecl")){
                     parent = parent.getParent();
                 }
                 String methodName=parent.get("name");
+
+                // Look up table to see the var's type
                 return table.getLocalVariables(methodName).stream()
                         .filter(var -> var.getName().equals(expr.get("name")))
                         .map(Symbol::getType)
@@ -98,14 +97,3 @@ public class TypeUtils {
 
 
 }
-
-/*case "BinaryOp":
-    String operation=expr.get("op");
-    if(operation.equals("+") || operation.equals("-") || operation.equals("*") || operation.equals("/")){
-       return  new Type("int", false);
-    }
-    if(operation.equals("<") || operation.equals("&&")){
-        return new Type("boolean", false);
-    }
-    break;
-*/

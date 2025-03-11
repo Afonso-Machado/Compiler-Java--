@@ -22,11 +22,7 @@ import pt.up.fe.specs.util.SpecsCheck;
 public class ArraySemanticsCheck extends AnalysisVisitor {
 
     private String currentMethod;
-    private TypeUtils typeUtils;
 
-    public ArraySemanticsCheck(SymbolTable table) {
-        typeUtils = new TypeUtils(table);
-    }
 
     @Override
     public void buildVisitor() {
@@ -45,14 +41,14 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
      * Checks that array access is done on a valid array and uses an integer index.
      */
     private Void visitArrayAccess(JmmNode arrayAccess, SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
         SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
 
         JmmNode array = arrayAccess.getChild(0);
         JmmNode index = arrayAccess.getChild(1);
         Type arrayType = typeUtils.getExprType(array);
         Type indexType = typeUtils.getExprType(index);
-        System.out.println(array + " " + arrayType);
-        if (!arrayType.isArray() && !isVarargsParameter(array, table, currentMethod)) {
+        if (!arrayType.isArray() && !array.getObject("typeNode", JmmNode.class).getBoolean("isVarArg",false)) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     arrayAccess.getLine(),
@@ -79,6 +75,7 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
      * Checks that array literals contain only elements of a consistent type.
      */
     private Void visitArrayLiteral(JmmNode arrayLiteral, SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
         if (arrayLiteral.getNumChildren() == 0) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
@@ -114,12 +111,12 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
      * Ensures that array assignments are valid.
      */
     private Void visitArrayAssign(JmmNode arrayAssign, SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
         SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
 
         JmmNode array = arrayAssign.getChild(0);
         JmmNode index = arrayAssign.getChild(1);
         JmmNode value = arrayAssign.getChild(2);
-        System.out.println(value);
         Type arrayType = typeUtils.getExprType(array);
         Type indexType = typeUtils.getExprType(index);
         Type valueType = typeUtils.getExprType(value);

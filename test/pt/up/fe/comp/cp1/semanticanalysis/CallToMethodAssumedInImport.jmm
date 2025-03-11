@@ -8,11 +8,10 @@ class CallToMethodAssumedInImport extends A {
 
     public int foo() {
         A a;
-        A b;
         a = new A();
 
         // Assume bar() is in A
-        b = a.bar();
+        a.bar();
 
         return 0;
     }

@@ -1,6 +1,5 @@
 package pt.up.fe.comp2025.analysis;
 
-import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.PreorderJmmVisitor;
@@ -47,12 +46,5 @@ public abstract class AnalysisVisitor extends PreorderJmmVisitor<SymbolTable, Vo
                 node.getColumn(),
                 message,
                 null);
-    }
-    public boolean isVarargsParameter(JmmNode varRef, SymbolTable table, String currentMethod) {
-        String varName = varRef.get("name");
-
-        return table.getParameters(currentMethod).stream()
-                .filter(param -> param.getName().equals(varName))
-                .anyMatch(param -> Boolean.TRUE.equals(param.getType().getObject("isVarArg")));
     }
 }

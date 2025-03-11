@@ -40,24 +40,25 @@ public class Launcher {
         // Semantic Analysis stage
         JmmAnalysisImpl sema = new JmmAnalysisImpl();
         JmmSemanticsResult semanticsResult = sema.semanticAnalysis(parserResult);
-        TestUtils.noErrors(semanticsResult.getReports());
 
         // Print Symbol Table
-        System.out.println("Symbol table:");
+        System.out.println("\nSymbol table:");
         System.out.println(semanticsResult.getSymbolTable().print());
 
+        TestUtils.noErrors(semanticsResult.getReports());
+
         // Optimization stage
-        JmmOptimizationImpl ollirGen = new JmmOptimizationImpl();
-        OllirResult ollirResult = ollirGen.toOllir(semanticsResult);
-        TestUtils.noErrors(ollirResult.getReports());
+        //JmmOptimizationImpl ollirGen = new JmmOptimizationImpl();
+        //OllirResult ollirResult = ollirGen.toOllir(semanticsResult);
+        //TestUtils.noErrors(ollirResult.getReports());
 
         // Print OLLIR code
         //System.out.println(ollirResult.getOllirCode());
 
         // Code generation stage
-        JasminBackendImpl jasminGen = new JasminBackendImpl();
-        JasminResult jasminResult = jasminGen.toJasmin(ollirResult);
-        TestUtils.noErrors(jasminResult.getReports());
+        //JasminBackendImpl jasminGen = new JasminBackendImpl();
+        //JasminResult jasminResult = jasminGen.toJasmin(ollirResult);
+        //TestUtils.noErrors(jasminResult.getReports());
 
         // Print Jasmin code
         //System.out.println(jasminResult.getJasminCode());
