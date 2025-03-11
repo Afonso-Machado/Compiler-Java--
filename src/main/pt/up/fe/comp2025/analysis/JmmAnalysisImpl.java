@@ -29,7 +29,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
      * @return
      */
     private List<AnalysisVisitor> buildPasses(SymbolTable table) {
-        return List.of(new UndeclaredVariable(), new TypeChecking(), new ArraySemanticsCheck());
+        return List.of(new UndeclaredVariable(), new TypeChecking(table), new ArraySemanticsCheck(table));
     }
 
     @Override

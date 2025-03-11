@@ -101,6 +101,10 @@ public class JmmSymbolTable extends AJmmSymbolTable {
                         .filter(field -> field.getName().equals(varName))
                         .map(Symbol::getType)
                         .findFirst())
+                .or(() -> this.getImports().stream()
+                        .filter(imp -> imp.equals(varName))
+                        .map(impName ->new Type(impName, false))
+                        .findFirst())
                 .orElseThrow(() -> new RuntimeException("Variable '" + varName + "' not found in symbol table."));
     }
 

@@ -17,6 +17,11 @@ import java.util.List;
 public class TypeChecking extends AnalysisVisitor {
 
     private String currentMethod;
+    private TypeUtils typeUtils;
+
+    public TypeChecking(SymbolTable table) {
+        typeUtils = new TypeUtils(table);
+    }
 
     @Override
     public void buildVisitor() {
@@ -56,7 +61,8 @@ public class TypeChecking extends AnalysisVisitor {
     private Void visitMethodCall(JmmNode node,SymbolTable table) {
         String methodName = node.get("call");
         JmmNode caller = node.getChild(0);
-        Type callerType = Kind.VAR_REF_EXPR.check(caller)  ? getVariableType(caller, table) : TypeUtils.getExprType(caller);
+        System.out.println(caller);
+        Type callerType =  typeUtils.getExprType(caller);
         // Se for uma classe importada, assume o tipo e não dá erro
         if (isImportedType(callerType, table) || extendsImportedType(callerType, table)) {
             return null;
@@ -128,8 +134,7 @@ public class TypeChecking extends AnalysisVisitor {
 
         //  Loop sobre passedArgs.size() para lidar corretamente com varargs
         for (int i = 0; i < passedArgs.size(); i++) {
-            Type actualType = Kind.VAR_REF_EXPR.check(passedArgs.get(i)) ?
-                    getVariableType(passedArgs.get(i), table) : TypeUtils.getExprType(passedArgs.get(i));
+            Type actualType =  typeUtils.getExprType(passedArgs.get(i));
 
             if (hasVarargs && i >= expectedSize - 1) {
                 //  Argumentos na posição do varargs: aceitamos `int[]` ou múltiplos `int`
@@ -167,14 +172,7 @@ public class TypeChecking extends AnalysisVisitor {
         JmmNode varRef = assignStmt.getChild(0);
         JmmNode expr = assignStmt.getChild(1);
         Type expectedType = getVariableType(varRef, table);
-
-        Type actualType = Kind.VAR_REF_EXPR.check(expr) ? getVariableType(expr, table) : TypeUtils.getExprType(expr);
-
-
-        if (isImportedType(expectedType, table) && isImportedType(actualType, table)) {
-            // Allow assignment between imported types
-            return null;
-        }
+        Type actualType = typeUtils.getExprType(expr);
 
         if (!isAssignable(expectedType, actualType, table)) {
             addReport(Report.newError(
@@ -204,7 +202,7 @@ public class TypeChecking extends AnalysisVisitor {
         SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
 
         JmmNode expr = returnStmt.getChild(0);
-        Type returnType = Kind.VAR_REF_EXPR.check(expr) ? getVariableType(expr, table) : TypeUtils.getExprType(expr);
+        Type returnType =  typeUtils.getExprType(expr);
         Type expectedType = table.getReturnType(currentMethod);
 
         if (!expectedType.equals(returnType)) {
@@ -226,13 +224,9 @@ public class TypeChecking extends AnalysisVisitor {
         JmmNode right = binaryExpr.getChild(1);
         String operator = binaryExpr.get("op");
 
-        Type leftType = Kind.VAR_REF_EXPR.check(left)
-                ? getVariableType(left, table)
-                : TypeUtils.getExprType(left);
+        Type leftType = typeUtils.getExprType(left);
 
-        Type rightType = Kind.VAR_REF_EXPR.check(right)
-                ? getVariableType(right, table)
-                : TypeUtils.getExprType(right);
+        Type rightType = typeUtils.getExprType(right);
         switch (operator) {
             case "+", "-", "*", "/":
                 checkOperandTypes(binaryExpr, leftType, rightType, "int", operator);
@@ -257,7 +251,7 @@ public class TypeChecking extends AnalysisVisitor {
         return jmmTable.getVariableType(varRef.get("name"), currentMethod);
     }
     private void checkBooleanCondition(JmmNode condition, JmmNode stmtNode) {
-        Type conditionType = TypeUtils.getExprType(condition);
+        Type conditionType = typeUtils.getExprType(condition);
         if (!conditionType.getName().equals("boolean")) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
@@ -325,6 +319,7 @@ public class TypeChecking extends AnalysisVisitor {
 
 
     private boolean isImportedType(Type type, SymbolTable table) {
+
         return table.getImports().contains(type.getName());
     }
 

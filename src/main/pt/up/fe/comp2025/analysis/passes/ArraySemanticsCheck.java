@@ -22,6 +22,11 @@ import pt.up.fe.specs.util.SpecsCheck;
 public class ArraySemanticsCheck extends AnalysisVisitor {
 
     private String currentMethod;
+    private TypeUtils typeUtils;
+
+    public ArraySemanticsCheck(SymbolTable table) {
+        typeUtils = new TypeUtils(table);
+    }
 
     @Override
     public void buildVisitor() {
@@ -44,8 +49,8 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
 
         JmmNode array = arrayAccess.getChild(0);
         JmmNode index = arrayAccess.getChild(1);
-        Type arrayType = TypeUtils.getExprType(array);
-        Type indexType = TypeUtils.getExprType(index);
+        Type arrayType = typeUtils.getExprType(array);
+        Type indexType = typeUtils.getExprType(index);
         System.out.println(array + " " + arrayType);
         if (!arrayType.isArray() && !isVarargsParameter(array, table, currentMethod)) {
             addReport(Report.newError(
@@ -88,7 +93,7 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
         Type expectedType = new Type("int", false); // Assume int[]
 
         for (JmmNode element : arrayLiteral.getChildren()) {
-            Type elementType = TypeUtils.getExprType(element);
+            Type elementType = typeUtils.getExprType(element);
 
             if (!elementType.equals(expectedType)) {
                 addReport(Report.newError(
@@ -115,9 +120,9 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
         JmmNode index = arrayAssign.getChild(1);
         JmmNode value = arrayAssign.getChild(2);
         System.out.println(value);
-        Type arrayType = TypeUtils.getExprType(array);
-        Type indexType = TypeUtils.getExprType(index);
-        Type valueType = TypeUtils.getExprType(value);
+        Type arrayType = typeUtils.getExprType(array);
+        Type indexType = typeUtils.getExprType(index);
+        Type valueType = typeUtils.getExprType(value);
 
         if (!arrayType.isArray()) {
             addReport(Report.newError(
