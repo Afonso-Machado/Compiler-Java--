@@ -52,8 +52,15 @@ public class TypeUtils {
         switch (kind) {
             case "Parenthesized":
                 return getExprType(expr.getChild(0));
-            case "ArrayAccess", "BinaryExpr", "ArrayLength", "IntegerLiteral":
+            case "ArrayAccess", "ArrayLength", "IntegerLiteral":
                 return new Type("int", false);
+            case "BinaryExpr":
+                switch (expr.get("op")) {
+                    case "+", "-", "/", "*":
+                        return new Type("int", false);
+                    case "<", "&&":
+                        return new Type("boolean", false);
+                }
             case "NewClass":
                 return new Type(expr.get("name"), false);
             case "NewArray", "ArrayLiteral":
