@@ -21,20 +21,12 @@ import pt.up.fe.specs.util.SpecsCheck;
  */
 public class ArraySemanticsCheck extends AnalysisVisitor {
 
-    private String currentMethod;
-
 
     @Override
     public void buildVisitor() {
-        addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(Kind.ARRAY_ACCESS, this::visitArrayAccess);
         addVisit(Kind.ARRAY_LITERAL, this::visitArrayLiteral);
         addVisit(Kind.ARRAY_ASSIGN_STMT, this::visitArrayAssign);
-    }
-
-    private Void visitMethodDecl(JmmNode method, SymbolTable table) {
-        currentMethod = method.get("name");
-        return null;
     }
 
     /**
@@ -42,13 +34,13 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
      */
     private Void visitArrayAccess(JmmNode arrayAccess, SymbolTable table) {
         TypeUtils typeUtils = new TypeUtils(table);
-        SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
 
         JmmNode array = arrayAccess.getChild(0);
         JmmNode index = arrayAccess.getChild(1);
         Type arrayType = typeUtils.getExprType(array);
         Type indexType = typeUtils.getExprType(index);
-        if (!arrayType.isArray() && !array.getObject("typeNode", JmmNode.class).getBoolean("isVarArg",false)) {
+
+        if (!arrayType.isArray()) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     arrayAccess.getLine(),
@@ -76,17 +68,6 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
      */
     private Void visitArrayLiteral(JmmNode arrayLiteral, SymbolTable table) {
         TypeUtils typeUtils = new TypeUtils(table);
-        if (arrayLiteral.getNumChildren() == 0) {
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    arrayLiteral.getLine(),
-                    arrayLiteral.getColumn(),
-                    "Cannot infer type of empty array literal.",
-                    null)
-            );
-            return null;
-        }
-
         Type expectedType = new Type("int", false); // Assume int[]
 
         for (JmmNode element : arrayLiteral.getChildren()) {
@@ -112,14 +93,25 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
      */
     private Void visitArrayAssign(JmmNode arrayAssign, SymbolTable table) {
         TypeUtils typeUtils = new TypeUtils(table);
-        SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
-
         JmmNode array = arrayAssign.getChild(0);
         JmmNode index = arrayAssign.getChild(1);
         JmmNode value = arrayAssign.getChild(2);
         Type arrayType = typeUtils.getExprType(array);
         Type indexType = typeUtils.getExprType(index);
         Type valueType = typeUtils.getExprType(value);
+
+        if (!Kind.check(array, Kind.VAR_REF_EXPR)) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    arrayAssign.getLine(),
+                    arrayAssign.getColumn(),
+                    String.format("On the left side must be a VarRefExpr, found %s.",
+                            array.getKind()),
+                    null)
+            );
+
+            return null;
+        }
 
         if (!arrayType.isArray()) {
             addReport(Report.newError(

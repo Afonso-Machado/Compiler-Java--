@@ -36,7 +36,7 @@ program
     ;
 
 importDecl
-    : IMPORT name=ID ( '.' ID )* ';'
+    : IMPORT packageName+=ID ( '.' packageName+=ID )* ';'
     ;
 
 classDecl
@@ -50,7 +50,7 @@ varDecl
 methodDecl locals[boolean isPublic=false, boolean isStatic=false]
     : (PUBLIC {$isPublic=true;})? returnType=type name=ID '(' ( param ( ',' param )* )? ')'
         '{' ( varDecl )* ( stmt )* stmt '}'
-    | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}'
+    | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=MAIN '(' STRING '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
 param

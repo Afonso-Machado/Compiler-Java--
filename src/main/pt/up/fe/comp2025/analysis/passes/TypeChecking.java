@@ -17,8 +17,6 @@ public class TypeChecking extends AnalysisVisitor {
 
     private String currentMethod;
 
-
-
     @Override
     public void buildVisitor() {
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
@@ -60,45 +58,17 @@ public class TypeChecking extends AnalysisVisitor {
         TypeUtils typeUtils = new TypeUtils(table);
         String methodName = node.get("call");
         JmmNode caller = node.getChild(0);
-        Type callerType =  typeUtils.getExprType(caller);
 
-        // Se for um metodo de uma classe importada nao interessa se chamada do metodo está bem estruturada
-        if (table.getImports().contains(callerType.getName())) {
+        // Imported methods are assumed to be correct
+        if (!table.getMethods().contains(methodName)) {
             return null;
         }
 
-        // Se o this se referir a um method da class extendida
-        if (!table.getMethods().contains(methodName) && table.getSuper() != null) {
-            return null;
-        }
-
-        if (!table.getMethods().contains(methodName) ) {
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    Integer.parseInt(node.get("lineStart")),
-                    Integer.parseInt(node.get("colStart")),
-                    "Method '" + methodName + "' not declared in the class.",
-                    null
-            ));
-        }
         // Obtém os parâmetros esperados do método
         List<Symbol> expectedParams = table.getParameters(methodName);
 
-        // Check if expectedParams is null
-        if (expectedParams == null) {
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    Integer.parseInt(node.get("lineStart")),
-                    Integer.parseInt(node.get("colStart")),
-                    "Method '" + methodName + "' not declared in the class.",
-                    null
-            ));
-            return null;
-        }
-
         // Obtém os argumentos passados na chamada do método (skip no primeiro nó, que é o nome do método)
         List<JmmNode> passedArgs = node.getChildren().subList(1, node.getChildren().size());
-
 
         int expectedSize = expectedParams.size();
         boolean hasVarargs = false;
@@ -110,6 +80,7 @@ public class TypeChecking extends AnalysisVisitor {
             hasVarargs = Boolean.TRUE.equals(lastParam.getType().getObject("isVarArg"));
         }
 
+        //Verify if the number of arguments passed in the same as expected
         if (hasVarargs) {
             int fixedParamCount = expectedSize - 1;
             if (passedArgs.size() < fixedParamCount) {
@@ -139,20 +110,37 @@ public class TypeChecking extends AnalysisVisitor {
 
         //  Loop sobre passedArgs.size() para lidar corretamente com varargs
         for (int i = 0; i < passedArgs.size(); i++) {
-            Type actualType =  typeUtils.getExprType(passedArgs.get(i));
+            Type actualType =  typeUtils.getExprType(passedArgs.get(i)); //get the actual type of parameter
 
-            if (hasVarargs && i >= expectedSize - 1) {
-                //  Argumentos na posição do varargs: aceitamos `int[]` ou múltiplos `int`
-                if (!(actualType.isArray() && actualType.getName().equals("int")) && !actualType.getName().equals("int")) {
+            if (hasVarargs && i >= expectedSize - 1) { //lidar com varargs
+                // Check if passed argument is an int array
+                if (actualType.isArray() && actualType.getName().equals("int")) {
+                    if ((i == passedArgs.size() - 1) && (i == expectedSize - 1)) {
+                        continue;
+                    }
                     addReport(Report.newError(
                             Stage.SEMANTIC,
                             passedArgs.get(i).getLine(),
                             passedArgs.get(i).getColumn(),
-                            String.format("Argument %d of method '%s' has incorrect type. Expected 'int' or 'int[]', but found %s.",
-                                    i + 1, methodName, actualType),
+                            String.format("VarArgs can't have both arrays and individual arguments nor more than one array."),
                             null
                     ));
+                    return null;
                 }
+
+                // Check if passed argument is an int
+                if (actualType.getName().equals("int")) {
+                    continue;
+                }
+
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        passedArgs.get(i).getLine(),
+                        passedArgs.get(i).getColumn(),
+                        String.format("Argument %d of method '%s' has incorrect type. Expected 'int' or 'int[]', but found %s.",
+                                i + 1, methodName, actualType),
+                        null
+                ));
             } else {
                 // Argumento normal (não varargs)
                 Type expectedType = expectedParams.get(i).getType();
@@ -176,6 +164,23 @@ public class TypeChecking extends AnalysisVisitor {
         SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
         JmmNode varRef = assignStmt.getChild(0); //left
         JmmNode expr = assignStmt.getChild(1); //right
+
+        if (!Kind.check(varRef, Kind.VAR_REF_EXPR)) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    assignStmt.getLine(),
+                    assignStmt.getColumn(),
+                    String.format("On the left side must be a VarRefExpr, found %s",
+                            expr.getKind()),
+                    null)
+            );
+        }
+
+        // If expr is imported method then type is assumed
+        if (Kind.check(expr, Kind.METHOD_CALL) && !table.getMethods().contains(expr.get("call"))) {
+            return null;
+        }
+
         Type expectedType = typeUtils.getExprType(varRef);
         Type actualType = typeUtils.getExprType(expr);
 
@@ -209,6 +214,10 @@ public class TypeChecking extends AnalysisVisitor {
         JmmNode expr = returnStmt.getChild(0);
         Type returnType =  typeUtils.getExprType(expr);
         Type expectedType = table.getReturnType(currentMethod);
+
+        if (Kind.check(expr, Kind.METHOD_CALL) && !table.getMethods().contains(expr.get("call"))) {
+            return null;
+        }
 
         if (!expectedType.equals(returnType)) {
             addReport(Report.newError(
@@ -292,6 +301,9 @@ public class TypeChecking extends AnalysisVisitor {
         // Se os tipos são exatamente iguais, são compatíveis
         if (expected.equals(actual)) return true;
 
+        // Se são ambos importados
+        if (table.getImports().contains(expected.getName()) && table.getImports().contains(actual.getName())) return true;
+
         // Se ambos forem objetos, verificar herança
         if (!expected.isArray() && !actual.isArray()) {
             String expectedClass = expected.getName();
@@ -314,19 +326,4 @@ public class TypeChecking extends AnalysisVisitor {
         // Se for uma classe importada nao se pode assumir nada!
         return null;
     }
-
-    private boolean extendsImportedType(Type type, SymbolTable table) {
-        String className = type.getName();
-
-        while (className != null) {
-            if (table.getImports().contains(className)) {
-                return true;
-            }
-            className = getSuperClass(className, table);
-        }
-
-        return false;
-    }
-
-
 }

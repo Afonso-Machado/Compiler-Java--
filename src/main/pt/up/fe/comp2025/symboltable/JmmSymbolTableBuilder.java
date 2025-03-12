@@ -60,10 +60,10 @@ public class JmmSymbolTableBuilder {
                                   locals);
     }
 
-    private List<String> buildImports(JmmNode classDecl) {
+    private List<String> buildImports(JmmNode program) {
 
-        var imports = classDecl.getChildren(IMPORT_DECL).stream()
-                .map(importNode -> importNode.get("name"))
+        var imports = program.getChildren(IMPORT_DECL).stream()
+                .map(importNode -> importNode.getObjectAsList("packageName").getLast().toString())
                 .toList();
 
         return imports;

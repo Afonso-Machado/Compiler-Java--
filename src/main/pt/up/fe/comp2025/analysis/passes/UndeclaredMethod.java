@@ -6,6 +6,7 @@ import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
+import pt.up.fe.comp2025.ast.TypeUtils;
 
 /**
  * Checks if invoked methods are declared
@@ -21,21 +22,25 @@ public class UndeclaredMethod extends AnalysisVisitor {
     }
 
     private Void visitMethodCall(JmmNode methodInvocation, SymbolTable table) {
-        // Check if method is present in the class
         String methodName = methodInvocation.get("call");
-        if (table.getMethods().contains(methodName)) {
-            return null;
-        }
 
-        // Check if class extends another class
-        if (table.getSuper() != null) {
-            return null;
-        }
+        // Check if caller is this or not
+        if (new TypeUtils(table).getExprType(methodInvocation.getChild(0)).getName().equals(table.getClassName())) {
+            // Check if method is present in the class
+            if (table.getMethods().contains(methodName)) {
+                return null;
+            }
 
-        // Check if method comes from imported class and not the superclass
-        String caller = methodInvocation.getChild(0).get("name");
-        if (table.getImports().contains(caller)) {
-            return null;
+            // Check if class extends another class
+            if (table.getSuper() != null) {
+                return null;
+            }
+        } else {
+            // Check if method is being invoked by an imported class
+            String callerType = new TypeUtils(table).getExprType(methodInvocation.getChild(0)).getName();
+            if (table.getImports().contains(callerType)) {
+                return null;
+            }
         }
 
         // Method is neither from the class nor a super class
