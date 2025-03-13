@@ -1,0 +1,12 @@
+class DuplicatedLocalVariable {
+
+    public static void main(String[] args) {
+
+    }
+
+    public int foo() {
+        int x;
+        int x;
+        return x;
+    }
+}

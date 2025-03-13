@@ -58,9 +58,8 @@ public class TypeChecking extends AnalysisVisitor {
         TypeUtils typeUtils = new TypeUtils(table);
         String methodName = node.get("call");
         JmmNode caller = node.getChild(0);
-
         // Imported methods are assumed to be correct
-        if (!table.getMethods().contains(methodName)) {
+        if (!table.getMethods().contains(methodName) || isClassReference(caller, table)) {
             return null;
         }
 
@@ -182,6 +181,15 @@ public class TypeChecking extends AnalysisVisitor {
         }
 
         Type expectedType = typeUtils.getExprType(varRef);
+        if (Kind.check(expr, Kind.METHOD_CALL)) {
+            String methodName = expr.get("call");
+            JmmNode caller = expr.getChild(0); // The entity calling the method
+
+            // If method is called on an imported class
+            if (isClassReference(caller, table)) {
+                return null; // Assume method type
+            }
+        }
         Type actualType = typeUtils.getExprType(expr);
 
         if (!isAssignable(expectedType, actualType, table)) {
@@ -325,5 +333,16 @@ public class TypeChecking extends AnalysisVisitor {
 
         // Se for uma classe importada nao se pode assumir nada!
         return null;
+    }
+
+    private boolean isClassReference(JmmNode caller, SymbolTable table) {
+        // Ensure caller is a variable reference
+        if (!Kind.check(caller, Kind.VAR_REF_EXPR)) {
+            return false;
+        }
+
+        String callerName = caller.get("name");
+        // If the caller is in the list of imports, it's a class reference
+        return table.getImports().contains(callerName);
     }
 }

@@ -27,9 +27,9 @@ public class JmmAnalysisImpl implements JmmAnalysis {
      * @return
      */
     private List<AnalysisVisitor> buildPasses(SymbolTable table) {
-        return List.of(new UndeclaredVariable(),
+        return List.of(new DuplicatedVarsAndMethods(),
+                       new UndeclaredVariable(),
                        new UndeclaredMethod(),
-                       new DuplicatedVarsAndMethods(),
                        new VarArgsOutsideParameters(),
                        new ThisInStatic(),
                        new TypeChecking(),

@@ -23,7 +23,6 @@ public class UndeclaredMethod extends AnalysisVisitor {
 
     private Void visitMethodCall(JmmNode methodInvocation, SymbolTable table) {
         String methodName = methodInvocation.get("call");
-
         // Check if caller is this or not
         if (new TypeUtils(table).getExprType(methodInvocation.getChild(0)).getName().equals(table.getClassName())) {
             // Check if method is present in the class

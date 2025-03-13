@@ -168,5 +168,31 @@ public class SemanticAnalysisTest {
         TestUtils.mustFail(result);
     }
 
+    @Test
+    public void DuplicatedLocalVariable() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/DuplicatedLocalVariable.jmm"));
+        TestUtils.mustFail(result);
+    }
 
+    @Test
+    public void DuplicatedMethods() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/DuplicatedMethods.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void DuplicatedField() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/DuplicatedField.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ThisInStaticMethod() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ThisInStaticMethod.jmm"));
+        TestUtils.mustFail(result);
+    }
 }
