@@ -195,4 +195,18 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ThisInStaticMethod.jmm"));
         TestUtils.mustFail(result);
     }
+
+    @Test
+    public void ImportedClassInstanceMethod() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ImportedClassInstanceMethod.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void SimpleExampleProgram() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/SimpleExampleProgram.jmm"));
+        TestUtils.noErrors(result);
+    }
 }
