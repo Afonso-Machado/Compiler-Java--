@@ -1,0 +1,13 @@
+class NestedMethodCalls {
+    public int foo() {
+        return this.bar(this.baz(10));
+    }
+
+    public int bar(int a) {
+        return a * 2;
+    }
+
+    public int baz(int a) {
+        return a + 5;
+    }
+}

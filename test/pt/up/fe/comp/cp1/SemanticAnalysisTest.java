@@ -171,42 +171,77 @@ public class SemanticAnalysisTest {
     @Test
     public void DuplicatedLocalVariable() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/DuplicatedLocalVariable.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/DuplicatedLocalVariable.jmm"));
         TestUtils.mustFail(result);
     }
 
     @Test
     public void DuplicatedMethods() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/DuplicatedMethods.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/DuplicatedMethods.jmm"));
         TestUtils.mustFail(result);
     }
 
     @Test
     public void DuplicatedField() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/DuplicatedField.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/DuplicatedField.jmm"));
         TestUtils.mustFail(result);
     }
 
     @Test
     public void ThisInStaticMethod() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ThisInStaticMethod.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ThisInStaticMethod.jmm"));
         TestUtils.mustFail(result);
     }
 
     @Test
     public void ImportedClassInstanceMethod() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ImportedClassInstanceMethod.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ImportedClassInstanceMethod.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void SimpleExampleProgram() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/SimpleExampleProgram.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/SimpleExampleProgram.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void ArrayOperations() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ArrayOperations.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void ComplexExpressions() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ComplexExpressions.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void NestedIfElse() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/NestedIfElse.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void NestedMethodCalls() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/NestedMethodCalls.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void RecursiveMethod() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/RecursiveMethod.jmm"));
         TestUtils.noErrors(result);
     }
 }
