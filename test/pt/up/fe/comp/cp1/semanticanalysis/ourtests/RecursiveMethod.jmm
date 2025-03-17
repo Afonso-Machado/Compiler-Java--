@@ -2,10 +2,11 @@ class RecursiveMethod {
     public static void main(String[] args) {
     }
     public int factorial(int n) {
+        int a;
          if (n < 2) {
             return 1;
         } else {
-        return n * factorial(n - 1);
+            return n * this.factorial(2);
         }
     }
 }
