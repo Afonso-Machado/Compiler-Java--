@@ -1,5 +1,6 @@
 package pt.up.fe.comp2025.ast;
 
+import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
@@ -45,30 +46,57 @@ public class TypeUtils {
      * @param expr
      * @return
      */
-    public static Type getExprType(JmmNode expr) {
+    public Type getExprType(JmmNode expr) {
         String kind=expr.getKind();
 
         switch (kind) {
             case "Parenthesized":
                 return getExprType(expr.getChild(0));
-            case "ArrayAccess":
-                return new Type("int", false); // TODO - Look at table
+            case "ArrayAccess", "ArrayLength", "IntegerLiteral":
+                return new Type("int", false);
+            case "BinaryExpr":
+                switch (expr.get("op")) {
+                    case "+", "-", "/", "*":
+                        return new Type("int", false);
+                    case "<", "&&":
+                        return new Type("boolean", false);
+                }
             case "NewClass":
                 return new Type(expr.get("name"), false);
             case "NewArray", "ArrayLiteral":
                 return new Type("int", true);
             case "MethodCall":
-                return new Type("int", false); // TODO - Look at table
-            case "ArrayLength", "IntegerLiteral":
-                return new Type("int", false);
+                return table.getReturnType(expr.get("call"));
             case "Not", "BooleanLiteral":
                 return new Type("boolean", false);
-            case "BinaryExpr":
-                return new Type("int", false); // TODO - Look at table
             case "VarRefExpr":
-                return new Type("int", false); // TODO - Look at table
+                // Get method where var ref is being used
+                JmmNode parent=expr.getParent();
+                while(!parent.getKind().equals( "MethodDecl")){
+                    parent = parent.getParent();
+                }
+                String methodName=parent.get("name");
+
+                // Look up table to see the var's type
+                return table.getLocalVariables(methodName).stream()
+                        .filter(var -> var.getName().equals(expr.get("name")))
+                        .map(Symbol::getType)
+                        .findFirst()
+                        .or(() -> table.getParameters(methodName).stream()
+                                .filter(param -> param.getName().equals(expr.get("name")))
+                                .map(Symbol::getType)
+                                .findFirst())
+                        .or(() -> table.getFields().stream()
+                                .filter(field -> field.getName().equals(expr.get("name")))
+                                .map(Symbol::getType)
+                                .findFirst())
+                        .or(() -> table.getImports().stream()
+                                .filter(imp -> imp.equals(expr.get("name")))
+                                .map(impName ->new Type(impName, false))
+                                .findFirst())
+                        .orElseThrow(() -> new RuntimeException("Variable '" + expr.get("name") + "' not found in symbol table."));
             case "This":
-                return new Type("int", false); // TODO - Look at table
+                return new Type(table.getClassName(), false);
             default:
                 throw new RuntimeException("Node Kind '" + kind + "' is not recognized as an expression");
         }
@@ -76,14 +104,3 @@ public class TypeUtils {
 
 
 }
-
-/*case "BinaryOp":
-    String operation=expr.get("op");
-    if(operation.equals("+") || operation.equals("-") || operation.equals("*") || operation.equals("/")){
-       return  new Type("int", false);
-    }
-    if(operation.equals("<") || operation.equals("&&")){
-        return new Type("boolean", false);
-    }
-    break;
-*/

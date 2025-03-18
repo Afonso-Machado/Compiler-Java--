@@ -1,0 +1,16 @@
+class ArrayOperations {
+    public int[] processArray(int[] arr) {
+        int[] result;
+        int i;
+
+        result = new int[arr.length];
+        i = 0;
+
+        while (i < arr.length) {
+            result[i] = arr[i] * 2;
+            i = i + 1;
+        }
+
+        return result;
+    }
+}

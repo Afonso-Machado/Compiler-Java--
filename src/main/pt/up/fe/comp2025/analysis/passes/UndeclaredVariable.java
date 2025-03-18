@@ -8,11 +8,6 @@ import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.specs.util.SpecsCheck;
 
-/**
- * Checks if the type of the expression in a return statement is compatible with the method return type.
- *
- * @author JBispo
- */
 public class UndeclaredVariable extends AnalysisVisitor {
 
     private String currentMethod;
@@ -21,10 +16,27 @@ public class UndeclaredVariable extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(Kind.VAR_REF_EXPR, this::visitVarRefExpr);
+        addVisit(Kind.CLASS_DECL,this::visitClassDecl);
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
         currentMethod = method.get("name");
+        System.out.println("On undeclared variable visit in : " + currentMethod);
+        return null;
+    }
+
+    private Void visitClassDecl(JmmNode classDecl, SymbolTable table) {
+
+        if(classDecl.hasAttribute("superName") && !table.getImports().contains(classDecl.get("superName"))) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    classDecl.getLine(),
+                    classDecl.getColumn(),
+                    String.format("Extending class %s, that is not imported.", classDecl.get("superName")),
+                    null
+            ));
+        }
+
         return null;
     }
 
@@ -52,6 +64,11 @@ public class UndeclaredVariable extends AnalysisVisitor {
             return null;
         }
 
+        // Var is an Import variable, return
+        if (table.getImports().stream()
+                .anyMatch(varDecl -> varDecl.equals(varRefName))) {
+            return null;
+        }
 
         // Create error report
         var message = String.format("Variable '%s' does not exist.", varRefName);

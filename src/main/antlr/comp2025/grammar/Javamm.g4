@@ -36,7 +36,7 @@ program
     ;
 
 importDecl
-    : IMPORT name=ID ( '.' ID )* ';'
+    : IMPORT packageName+=ID ( '.' packageName+=ID )* ';'
     ;
 
 classDecl
@@ -50,17 +50,17 @@ varDecl
 methodDecl locals[boolean isPublic=false, boolean isStatic=false]
     : (PUBLIC {$isPublic=true;})? returnType=type name=ID '(' ( param ( ',' param )* )? ')'
         '{' ( varDecl )* ( stmt )* stmt '}'
-    | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}'
+    | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=MAIN '(' STRING '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
 param
     :typeNode=type name=ID #Parameter
     ;
 
-type locals[boolean isArray=false, boolean isVararg=false]
+type locals[boolean isArray=false, boolean isVarArg=false]
     : name=INT '[' ']' {$isArray=true;}
     | name=STRING '[' ']' {$isArray=true;}
-    | name=INT '...' {$isArray=true; $isVararg=true;}
+    | name=INT '...' {$isArray=true; $isVarArg=true;}
     | name=BOOLEAN
     | name=INT
     | name=STRING
