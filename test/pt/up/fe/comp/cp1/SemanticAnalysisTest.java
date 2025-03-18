@@ -244,4 +244,10 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/RecursiveMethod.jmm"));
         TestUtils.noErrors(result);
     }
+    @Test
+    public void ClassDeclarationImported() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ClassDeclarationImported.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

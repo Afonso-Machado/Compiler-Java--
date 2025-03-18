@@ -162,7 +162,9 @@ public class TypeChecking extends AnalysisVisitor {
         TypeUtils typeUtils = new TypeUtils(table);
         SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
         JmmNode varRef = assignStmt.getChild(0); //left
+        System.out.println(varRef);
         JmmNode expr = assignStmt.getChild(1); //right
+        System.out.println(expr);
 
         if (!Kind.check(varRef, Kind.VAR_REF_EXPR)) {
             addReport(Report.newError(
@@ -191,7 +193,7 @@ public class TypeChecking extends AnalysisVisitor {
             }
         }
         Type actualType = typeUtils.getExprType(expr);
-
+        System.out.println(actualType);
         if (!isAssignable(expectedType, actualType, table)) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
@@ -312,18 +314,22 @@ public class TypeChecking extends AnalysisVisitor {
         // Se são ambos importados
         if (table.getImports().contains(expected.getName()) && table.getImports().contains(actual.getName())) return true;
 
+        return getSuperClass(actual.getName(), table) != null;
+
+        /*
         // Se ambos forem objetos, verificar herança
         if (!expected.isArray() && !actual.isArray()) {
             String expectedClass = expected.getName();
-            String actualClass = actual.getName();
+            String actualClass1 = actual.getName();
+
             // Percorrer a cadeia de herança para ver se `actual` é uma subclasse de `expected`
-            actualClass = getSuperClass(actualClass, table);
+            actualClass2 = getSuperClass(actualClass1, table);
+
 
             // Se encontrou uma correspondência na hierarquia de classes, é atribuível
             return expectedClass.equals(actualClass);
         }
-
-        return false;
+        */
     }
 
     private String getSuperClass(String className, SymbolTable table) {
