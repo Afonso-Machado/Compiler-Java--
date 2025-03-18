@@ -1,0 +1,10 @@
+import X;
+import B;
+import B;
+class A extends X{
+    int foo(){
+        B b;
+        b = new B();
+        return 1;
+    }
+}

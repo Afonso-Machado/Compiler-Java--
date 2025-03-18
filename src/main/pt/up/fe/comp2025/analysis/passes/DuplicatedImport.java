@@ -9,7 +9,7 @@ import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
-import java.util.List;
+import java.util.*;
 
 /**
  * Checks for semantic correctness of array access, assignment, and initialization.
@@ -25,6 +25,7 @@ public class DuplicatedImport extends AnalysisVisitor {
     @Override
     public void buildVisitor() {
         addVisit(Kind.CLASS_DECL, this::visitClassStmt);
+        addVisit(Kind.PROGRAM, this::visitImportStmt);
     }
 
     /**
@@ -41,6 +42,29 @@ public class DuplicatedImport extends AnalysisVisitor {
                     null
             ));
         }
+        return null;
+    }
+
+    private Void visitImportStmt(JmmNode node,SymbolTable table){
+        Map<String, Set<String>> importsMap = new HashMap<>();
+        for (JmmNode child : node.getChildren(Kind.IMPORT_DECL)){
+            importsMap.computeIfAbsent(child.get("ID"), k -> new HashSet<>()).add(child.get("packageName"));
+
+        }
+        System.out.println(importsMap);
+        for (Map.Entry<String, Set<String>> entry : importsMap.entrySet()) {
+            if(entry.getValue().size() > 1){
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        Integer.parseInt(node.get("lineStart")),
+                        Integer.parseInt(node.get("colStart")),
+                        String.format("The class %s is being imported from two different paths!",entry.getKey()),
+                        null
+                ));
+                return null;
+            }
+        }
+
         return null;
     }
 

@@ -250,4 +250,22 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ClassDeclarationImported.jmm"));
         TestUtils.mustFail(result);
     }
+    @Test
+    public void AssignObjectTypeToInt() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/AssignObjectTypeToInt.jmm"));
+        TestUtils.mustFail(result);
+    }
+    @Test
+    public void DuplicatedImportsSamePath() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/DuplicatedImportsSamePath.jmm"));
+        TestUtils.noErrors(result);
+    }
+    @Test
+    public void DuplicatedImportsDiffPath() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/DuplicatedImportsDiffPath.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

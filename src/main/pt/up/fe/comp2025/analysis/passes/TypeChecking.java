@@ -11,6 +11,7 @@ import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
 import pt.up.fe.specs.util.SpecsCheck;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class TypeChecking extends AnalysisVisitor {
@@ -162,9 +163,8 @@ public class TypeChecking extends AnalysisVisitor {
         TypeUtils typeUtils = new TypeUtils(table);
         SpecsCheck.checkNotNull(currentMethod, () -> "Expected current method to be set");
         JmmNode varRef = assignStmt.getChild(0); //left
-        System.out.println(varRef);
         JmmNode expr = assignStmt.getChild(1); //right
-        System.out.println(expr);
+
 
         if (!Kind.check(varRef, Kind.VAR_REF_EXPR)) {
             addReport(Report.newError(
@@ -184,7 +184,7 @@ public class TypeChecking extends AnalysisVisitor {
 
         Type expectedType = typeUtils.getExprType(varRef);
         if (Kind.check(expr, Kind.METHOD_CALL)) {
-            String methodName = expr.get("call");
+
             JmmNode caller = expr.getChild(0); // The entity calling the method
 
             // If method is called on an imported class
@@ -193,7 +193,6 @@ public class TypeChecking extends AnalysisVisitor {
             }
         }
         Type actualType = typeUtils.getExprType(expr);
-        System.out.println(actualType);
         if (!isAssignable(expectedType, actualType, table)) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
@@ -308,28 +307,26 @@ public class TypeChecking extends AnalysisVisitor {
         }
     }
     private boolean isAssignable(Type expected, Type actual, SymbolTable table) {
+
+
+        List<String> not_objetcs = new ArrayList<>();
+        not_objetcs.add("int");
+        not_objetcs.add("boolean");
+        not_objetcs.add("void");
+        not_objetcs.add("String");
+
         // Se os tipos são exatamente iguais, são compatíveis
         if (expected.equals(actual)) return true;
 
         // Se são ambos importados
         if (table.getImports().contains(expected.getName()) && table.getImports().contains(actual.getName())) return true;
 
-        return getSuperClass(actual.getName(), table) != null;
+        //check if I am not assigning an object to a primitive type
+        if(!not_objetcs.contains(actual.getName()) && not_objetcs.contains(expected.getName())) return false;
 
-        /*
-        // Se ambos forem objetos, verificar herança
-        if (!expected.isArray() && !actual.isArray()) {
-            String expectedClass = expected.getName();
-            String actualClass1 = actual.getName();
+        if(getSuperClass(actual.getName(), table) != null) return true;
 
-            // Percorrer a cadeia de herança para ver se `actual` é uma subclasse de `expected`
-            actualClass2 = getSuperClass(actualClass1, table);
-
-
-            // Se encontrou uma correspondência na hierarquia de classes, é atribuível
-            return expectedClass.equals(actualClass);
-        }
-        */
+        return false;
     }
 
     private String getSuperClass(String className, SymbolTable table) {
