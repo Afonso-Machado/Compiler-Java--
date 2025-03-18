@@ -21,7 +21,6 @@ public class UndeclaredVariable extends AnalysisVisitor {
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
         currentMethod = method.get("name");
-        System.out.println("On undeclared variable visit in : " + currentMethod);
         return null;
     }
 
