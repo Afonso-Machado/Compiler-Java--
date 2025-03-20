@@ -1,0 +1,10 @@
+class ArrayAndString {
+    int[] arr;
+    String str;
+
+    public String method() {
+        arr = new int[10];
+        return str;
+    }
+
+}
