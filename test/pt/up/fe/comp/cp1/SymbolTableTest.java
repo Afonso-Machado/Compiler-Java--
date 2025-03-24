@@ -5,7 +5,7 @@ import pt.up.fe.comp.TestUtils;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.specs.util.SpecsIo;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.*;
 
 /**
  * Test variable lookup.
@@ -130,5 +130,62 @@ public class SymbolTableTest {
         assertEquals("Parameter 1", "int", parameters.get(0).getType().getName());
         assertEquals("Parameter 2", "boolean", parameters.get(1).getType().getName());
         assertEquals("Parameter 3", "Parameters", parameters.get(2).getType().getName());
+    }
+
+    @Test
+    public void ArrayAndString() {
+        var semantics = test("symboltable/ourtests/ArrayAndString.jmm", false);
+        var st = semantics.getSymbolTable();
+
+        // Fields in ArraysAndObjects class
+        var fields = st.getFields();
+        assertEquals(2, fields.size());
+        var checkArr = 0;
+        var checkStr = 0;
+
+        for (var f : fields) {
+            System.out.println(f.getType());
+            switch (f.getType().getName()) {
+                case "int":
+                    if(f.getType().isArray())
+                        checkArr++;
+                    break;
+                case "String":
+                    checkStr++;
+                    break;
+            }
+        }
+        assertEquals("Field of type int[]", 1, checkArr);
+        assertEquals("Field of type String", 1, checkStr);
+
+        // Method "method"
+        var methods = st.getMethods();
+        assertEquals(1, methods.size());
+        var method = methods.getFirst();
+        assertEquals("method", method);
+        var returnType = st.getReturnType(method);
+        assertEquals("String", returnType.getName());
+        assertFalse(returnType.isArray());
+
+        var parameters = st.getParameters(method);
+        assertEquals(0, parameters.size());
+    }
+
+    @Test
+    public void testMethodWithVararg() {
+        var semantics = test("symboltable/ourtests/MethodWithVararg.jmm", false);
+
+
+        var st = semantics.getSymbolTable();
+        var methods = st.getMethods();
+        assertEquals(2, methods.size()); // sum and main
+        assertEquals("sum", methods.getFirst());
+
+        // Validate parameters of the method "sum"
+        var params = st.getParameters("sum");
+        assertEquals(1, params.size());
+        assertEquals("int", params.getFirst().getType().getName());  // Varargs as int type
+        assertTrue(params.getFirst().getType().isArray()); // If it is an array
+        assertEquals(Boolean.TRUE, params.getFirst().getType().getObject("isVarArg")); // If it is a VarArg
     }
 }

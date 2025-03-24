@@ -252,4 +252,111 @@ public class GrammarTest {
         TestUtils.parseVerbose("[10, 20, 30]", EXPRESSION);
     }
 
+
+    /*
+     OUR GRAMMAR TESTS
+     */
+
+
+    //Class tests
+
+
+    @Test
+    public void testEmptyClass() {
+        TestUtils.parseVerbose("class Empty {}");
+    }
+
+    @Test
+    public void testClassWithFields() {
+        TestUtils.parseVerbose("class MyClass { int x; boolean flag; String text; }");
+    }
+
+
+    //Method tests
+
+
+    @Test
+    public void testMethodWithMultipleParameters() {
+        TestUtils.parseVerbose("int sum(int a, int b, int c) { return a + b + c; }", INSTANCE_METHOD);
+    }
+
+    @Test
+    public void testMethodWithLocalVariables() {
+        TestUtils.parseVerbose("int compute(int a) { int b; b = 10; return a * b; }", INSTANCE_METHOD);
+    }
+
+    //Expression tests
+
+
+    @Test
+    public void testExprComplexMath() {
+        TestUtils.parseVerbose("(2 + 3) * 4 / (5 - 1)", EXPRESSION);
+    }
+
+    @Test
+    public void testExprLogicalMix() {
+        TestUtils.parseVerbose("(a < b) && (c + d < e)", EXPRESSION);
+    }
+
+    @Test
+    public void testExprNestedParen() {
+        TestUtils.parseVerbose("((10 + 2) * (3 - 1))", EXPRESSION);
+    }
+
+    @Test
+    public void testExprMethodCallNoArgs() {
+        TestUtils.parseVerbose("foo.bar()", EXPRESSION);
+    }
+
+
+    @Test
+    public void testExprArrayLiteralEmpty() {
+        TestUtils.parseVerbose("[]", EXPRESSION);
+    }
+
+    @Test
+    public void testExprArrayLiteralMixed() {
+        TestUtils.parseVerbose("[1, 2, a, true, false]", EXPRESSION);
+    }
+    @Test
+    public void testExprNewClassWithMethodCall() {
+        TestUtils.parseVerbose("new Foo().bar().baz(10)", EXPRESSION);
+    }
+
+    @Test
+    public void testExprComplexMethodChain() {
+        TestUtils.parseVerbose("obj.method1(10).method2(true, x).method3().method4(3 * 5)", EXPRESSION);
+    }
+    @Test
+    public void testExprArrayMethodChain() {
+        TestUtils.parseVerbose("arr[foo(10)].bar().baz[20] + obj.method()", EXPRESSION);
+    }
+    @Test
+    public void testExprMethodArrayLengthLogical() {
+        TestUtils.parseVerbose("(obj.foo().length < 10) && obj.bar(5)[2] < 20", EXPRESSION);
+    }
+
+    @Test
+    public void testExprComplexBinaryPrecedence() {
+        TestUtils.parseVerbose("a + b * c - d / (e && f) < g", EXPRESSION);
+    }
+
+    //Control flow tests
+
+
+    @Test
+    public void testIfElseNested() {
+        TestUtils.parseVerbose("if (x < 0) { if (y < 5) { z = 10; } else { z = 20; } } else{ z=10;}", STATEMENT);
+    }
+
+    @Test
+    public void testWhileWithComplexCondition() {
+        TestUtils.parseVerbose("while (a < 100 && b < 0) { a = a + 1; }", STATEMENT);
+    }
+
+    @Test
+    public void testNestedWhile() {
+        TestUtils.parseVerbose("while (x < 10) { while (y < 5) { y = y + 1; } x = x + 1; }", STATEMENT);
+    }
+
 }
