@@ -1,0 +1,8 @@
+import B;
+class A {
+    int foo(){
+        B b;
+        b = new C();
+        return 1;
+    }
+}

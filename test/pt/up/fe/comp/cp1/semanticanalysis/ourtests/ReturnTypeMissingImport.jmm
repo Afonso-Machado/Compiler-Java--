@@ -1,0 +1,6 @@
+import X;
+class A extends X{
+    B foo(){
+        return this.bar();
+    }
+}

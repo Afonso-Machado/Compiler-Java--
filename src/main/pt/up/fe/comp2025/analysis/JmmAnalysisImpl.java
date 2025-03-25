@@ -31,6 +31,8 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                        new DuplicatedVarsAndMethods(),
                        new UndeclaredVariable(),
                        new UndeclaredMethod(),
+                       new VoidInMain(),
+                       new ImportedType(),
                        new MainParamCheck(),
                        new VarArgsOutsideParameters(),
                        new ThisInStatic(),

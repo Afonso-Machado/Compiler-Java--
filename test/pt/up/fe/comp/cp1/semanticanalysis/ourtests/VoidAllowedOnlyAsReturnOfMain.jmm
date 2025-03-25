@@ -1,0 +1,6 @@
+class A {
+    public int foo() {
+        void a;
+        return 1;
+    }
+}

@@ -1,3 +1,4 @@
+import String;
 class ArrayAndString {
     int[] arr;
     String str;

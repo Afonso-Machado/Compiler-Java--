@@ -303,4 +303,39 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ArrayAccessNotInt.jmm"));
         TestUtils.mustFail(result);
     }
+
+    @Test
+    public void VarDeclMissingImport() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/VarDeclMissingImport.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ReturnTypeMissingImport() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ReturnTypeMissingImport.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void NewClassMissingImport() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/NewClassMissingImport.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void CreatedClassInheritanceAssignment() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/CreatedClassInheritanceAssignment.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void VoidAllowedOnlyAsReturnOfMain() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/VoidAllowedOnlyAsReturnOfMain.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

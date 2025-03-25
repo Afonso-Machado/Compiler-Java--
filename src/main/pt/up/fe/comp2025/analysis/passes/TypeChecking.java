@@ -326,6 +326,8 @@ public class TypeChecking extends AnalysisVisitor {
 
         if(getSuperClass(actual.getName(), table) != null) return true;
 
+        if(getSuperClass(expected.getName(), table) != null) return true;
+
         return false;
     }
 
