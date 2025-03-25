@@ -1,0 +1,6 @@
+class ArrayAccessNotInt {
+    public static void main(String[] args) {
+        int a;
+        a = args[0];
+    }
+}

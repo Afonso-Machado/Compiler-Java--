@@ -1,0 +1,7 @@
+class String {
+    public int processArray(int res) {
+        String a;
+
+        return res;
+    }
+}

@@ -1,0 +1,4 @@
+class MainParamStringArg {
+    public static void main(String[] args) {
+    }
+}

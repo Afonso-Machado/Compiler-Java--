@@ -268,4 +268,39 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/DuplicatedImportsDiffPath.jmm"));
         TestUtils.mustFail(result);
     }
+
+    @Test
+    public void StringClass() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/StringClass.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void MainParamStringArg() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MainParamStringArg.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void MainParamNotStringArg() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MainParamNotStringArg.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ArrayDeclaredNotInt() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ArrayDeclaredNotInt.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ArrayAccessNotInt() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ArrayAccessNotInt.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

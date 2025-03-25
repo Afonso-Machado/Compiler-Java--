@@ -13,7 +13,6 @@ EXTENDS : 'extends' ;
 MAIN : 'main' ;
 STATIC : 'static' ;
 VOID : 'void' ;
-STRING : 'String' ;
 NEW : 'new' ;
 WHILE : 'while' ;
 IF : 'if' ;
@@ -50,7 +49,7 @@ varDecl
 methodDecl locals[boolean isPublic=false, boolean isStatic=false]
     : (PUBLIC {$isPublic=true;})? returnType=type name=ID '(' ( param ( ',' param )* )? ')'
         '{' ( varDecl )* ( stmt )* stmt '}'
-    | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=MAIN '(' STRING '[' ']' ID ')' '{' ( varDecl )* ( stmt )* '}'
+    | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
 param
@@ -58,12 +57,12 @@ param
     ;
 
 type locals[boolean isArray=false, boolean isVarArg=false]
-    : name=INT '[' ']' {$isArray=true;}
-    | name=STRING '[' ']' {$isArray=true;}
+    :
+    | name=INT '[' ']' {$isArray=true;}
+    | name=ID '[' ']' {$isArray=true;}
     | name=INT '...' {$isArray=true; $isVarArg=true;}
     | name=BOOLEAN
     | name=INT
-    | name=STRING
     | name=ID
     | name=VOID
     ;

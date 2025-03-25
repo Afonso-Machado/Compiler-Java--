@@ -8,8 +8,6 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
-import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
-import pt.up.fe.specs.util.SpecsCheck;
 
 /**
  * Checks for semantic correctness of array access, assignment, and initialization.
@@ -27,6 +25,7 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
         addVisit(Kind.ARRAY_ACCESS, this::visitArrayAccess);
         addVisit(Kind.ARRAY_LITERAL, this::visitArrayLiteral);
         addVisit(Kind.ARRAY_ASSIGN_STMT, this::visitArrayAssign);
+        addVisit(Kind.VAR_DECL, this::visitVarDecl);
     }
 
     /**
@@ -46,6 +45,17 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
                     arrayAccess.getLine(),
                     arrayAccess.getColumn(),
                     "Attempting to access a non-array type.",
+                    null)
+            );
+        }
+
+        if (!arrayType.getName().equals("int")) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    arrayAccess.getLine(),
+                    arrayAccess.getColumn(),
+                    String.format("Base of array access must be an array of ints, it is instead '%s'",
+                            arrayType),
                     null)
             );
         }
@@ -123,12 +133,12 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
             );
         }
 
-        if (!indexType.getName().equals("int")) {
+        if (!arrayType.isArray()) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     arrayAssign.getLine(),
                     arrayAssign.getColumn(),
-                    "Array index must be of type int.",
+                    "Assignment target must be an array.",
                     null)
             );
         }
@@ -146,6 +156,24 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
         return null;
     }
 
+    /**
+     * Checks that arrays are only declared with type int.
+     */
+    private Void visitVarDecl(JmmNode varDecl, SymbolTable table) {
+        JmmNode typeNode = varDecl.getObject("typeNode", JmmNode.class);
+        Type varType = TypeUtils.convertType(typeNode);
 
+        if (varType.isArray() && !varType.getName().equals("int")) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    typeNode.getLine(),
+                    typeNode.getColumn(),
+                    "Detected unsupported feature: arrays that are not 'int[]' or 'int...' outside of the first parameter of the main method. Although the provided code might be valid in Java, this compiler does not support it because it is not required by the project specification.",
+                    null)
+            );
+        }
+
+        return null;
+    }
 
 }
