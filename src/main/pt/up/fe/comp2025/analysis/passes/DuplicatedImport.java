@@ -51,7 +51,7 @@ public class DuplicatedImport extends AnalysisVisitor {
             importsMap.computeIfAbsent(child.get("ID"), k -> new HashSet<>()).add(child.get("packageName"));
 
         }
-        System.out.println(importsMap);
+        
         for (Map.Entry<String, Set<String>> entry : importsMap.entrySet()) {
             if(entry.getValue().size() > 1){
                 addReport(Report.newError(
