@@ -26,6 +26,9 @@ public class ImportedType extends AnalysisVisitor {
             // Check if var type is the defined class
             if (varType.getName().equals(table.getClassName())) return null;
 
+            // Check if var type is String (implicitly imported)
+            if (varType.getName().equals("String")) return null;
+
             // If class type is not imported then throw an error
             if (!table.getImports().contains(varType.getName())) {
                 addReport(Report.newError(
@@ -49,6 +52,9 @@ public class ImportedType extends AnalysisVisitor {
         if (!returnType.getName().equals("int") && !returnType.getName().equals("boolean") && !returnType.getName().equals("void")) {
             // Check if var type is the defined class
             if (returnType.getName().equals(table.getClassName())) return null;
+
+            // Check if var type is String (implicitly imported)
+            if (returnType.getName().equals("String")) return null;
 
             // If class type is not imported then throw an error
             if (!table.getImports().contains(returnType.getName())) {
