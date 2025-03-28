@@ -1,3 +1,9 @@
 # Compiler Project
 
-Contains a reference implementation for the compiler project.
+This project aims to implement a compiler for a subset of Java, affectionately called Java--.
+
+Project developed by:
+
+- Afonso Domingues [up202207313@fe.up.pt](mailto:up202207313@fe.up.pt)
+- Afonso Machado [up202207611@fe.up.pt](mailto:up202207611@fe.up.pt)
+- Tomás Marques [up202206667@fe.up.pt](mailto:up202206667@fe.up.pt)
