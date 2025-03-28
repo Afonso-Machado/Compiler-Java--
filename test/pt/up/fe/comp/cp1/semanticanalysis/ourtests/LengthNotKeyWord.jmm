@@ -1,0 +1,7 @@
+class A {
+    public int foo() {
+        int[] a;
+        int length;
+        length = a.length;
+    }
+}

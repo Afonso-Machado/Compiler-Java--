@@ -338,4 +338,60 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/VoidAllowedOnlyAsReturnOfMain.jmm"));
         TestUtils.mustFail(result);
     }
+
+    @Test
+    public void LengthPropertyOnArrays() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/LengthPropertyOnArrays.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void LengthPropertyOnNotArrays() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/LengthPropertyOnNotArrays.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void AcessingOtherProperties() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/AcessingOtherProperties.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void LengthNotKeyWord() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/LengthNotKeyWord.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void MainNotKeyWord() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MainNotKeyWord.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void MainNotStatic() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MainNotStatic.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void MainReturnsVoid() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MainReturnsVoid.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void MainDoesntReturnsVoid() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MainDoesntReturnsVoid.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

@@ -10,7 +10,6 @@ PUBLIC : 'public' ;
 RETURN : 'return' ;
 IMPORT : 'import' ;
 EXTENDS : 'extends' ;
-MAIN : 'main' ;
 STATIC : 'static' ;
 VOID : 'void' ;
 NEW : 'new' ;
@@ -18,7 +17,6 @@ WHILE : 'while' ;
 IF : 'if' ;
 ELSE : 'else' ;
 BOOLEAN : 'boolean' ;
-LENGTH : 'length' ;
 TRUE : 'true' ;
 FALSE : 'false' ;
 THIS : 'this' ;
@@ -49,7 +47,7 @@ varDecl
 methodDecl locals[boolean isPublic=false, boolean isStatic=false]
     : (PUBLIC {$isPublic=true;})? returnType=type name=ID '(' ( param ( ',' param )* )? ')'
         '{' ( varDecl )* ( stmt )* stmt '}'
-    | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=MAIN '(' param ')' '{' ( varDecl )* ( stmt )* '}'
+    | (PUBLIC {$isPublic=true;})? STATIC {$isStatic=true;} returnType=type name=ID '(' param ')' '{' ( varDecl )* ( stmt )* '}'
     ;
 
 param
@@ -83,7 +81,7 @@ expr
     | NEW name=ID '(' ')' #NewClass
     | NEW INT '[' expr ']' #NewArray
     | expr '.' call=ID '(' ( expr ( ',' expr )* )? ')' #MethodCall
-    | expr '.' LENGTH #ArrayLength
+    | expr '.' property=ID #ArrayLength
     | '!' expr #Not
     | expr op= ( '*' | '/' ) expr #BinaryExpr
     | expr op= ( '+' | '-' ) expr #BinaryExpr

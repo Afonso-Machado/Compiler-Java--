@@ -27,13 +27,15 @@ public class JmmAnalysisImpl implements JmmAnalysis {
      * @return
      */
     private List<AnalysisVisitor> buildPasses(SymbolTable table) {
-        return List.of(new DuplicatedImport(),
+        return List.of(new CheckMain(),
+                       new DuplicatedImport(),
                        new DuplicatedVarsAndMethods(),
                        new UndeclaredVariable(),
                        new UndeclaredMethod(),
                        new VoidInMain(),
                        new ImportedType(),
                        new MainParamCheck(),
+                       new LengthProperty(),
                        new VarArgsOutsideParameters(),
                        new ThisInStatic(),
                        new TypeChecking(),

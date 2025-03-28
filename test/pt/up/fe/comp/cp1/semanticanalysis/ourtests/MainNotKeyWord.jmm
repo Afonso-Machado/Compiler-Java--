@@ -1,0 +1,6 @@
+class Example {
+    public static void main(String[] args) {
+        int main; // Variable named 'main'
+        main = 10;
+    }
+}
