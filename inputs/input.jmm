@@ -1,4 +1,12 @@
 class MainParamStringArg {
-    public static void main(String[] args, int a) {
+    int foo(){
+         int a;
+         int b;
+         int c;
+
+         a = 10;
+         a = 11;
+         b = a;
+         c = 33 + a * a;
     }
 }
