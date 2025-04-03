@@ -8,10 +8,7 @@ import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp2025.ast.Kind;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
+import java.util.*;
 
 public class JmmOptimizationImpl implements JmmOptimization {
 
@@ -40,36 +37,41 @@ public class JmmOptimizationImpl implements JmmOptimization {
             JmmNode varRef = assignStmt.getChild(0);
             JmmNode expr = assignStmt.getChild(1);
             if(expr.getKind().equals("IntegerLiteral")){
-                if(variables_names.contains(varRef.get("name"))){
-                    values.set(variables_names.indexOf(varRef.get("name")),expr);
-                }else {
-                    variables_names.add(varRef.get("name"));
-                    values.add(expr);
-                }
+
+                variables_names.add(varRef.get("name"));
+                values.add(expr);
+
+                break;
             }
         }
+        //Delete all constant declarations
+        for(JmmNode assignstm : root.getDescendants(Kind.ASSIGN_STMT)){
+            if(assignstm.getChild(0).get("name").equals(variables_names.get(0))){
+                assignstm.delete();
+            }
+
+        }
+
         //loop to replace the variables by the constant values
         for (JmmNode varRefExpr : root.getDescendants(Kind.VAR_REF_EXPR)){
             //System.out.println(varRefExpr);
+
             if(variables_names.contains(varRefExpr.get("name")) && (varRefExpr.getIndexOfSelf() > 0 || !varRefExpr.getParent().getKind().equals("AssignStmt"))){
                 varRefExpr.getParent().add(values.get(variables_names.indexOf(varRefExpr.get("name"))),varRefExpr.getIndexOfSelf()); //replace VarExpr for IntegerLiberal
 
-                //look for the variable declarition to delete
-                for(JmmNode VarDecl : root.getDescendants(Kind.VAR_DECL)){
-                    if(VarDecl.get("name").equals(varRefExpr.get("name"))){
-                        VarDecl.delete();
-                        break;
-                    }
-                }
-                //Delete all constant declarations
-                for(JmmNode assignstm : root.getDescendants(Kind.ASSIGN_STMT)){
-                    if(assignstm.getChild(0).get("name").equals(varRefExpr.get("name"))){
-                        assignstm.delete();
 
-                    }
-                }
                 varRefExpr.delete(); //Delete orignal VarExpr
                 changes = true;
+            }
+
+            Optional<JmmNode> assignStmtAncestor = varRefExpr.getAncestor("AssignStmt");
+
+            if (assignStmtAncestor.isPresent()) { //check is the value of some variable is redeclared
+                JmmNode assignStmt = assignStmtAncestor.get();
+
+                if (assignStmt.getChild(0).get("name").equals(variables_names.get(0))) {
+                    return true;
+                }
             }
         }
 

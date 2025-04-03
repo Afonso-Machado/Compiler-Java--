@@ -1,12 +1,12 @@
 class MainParamStringArg {
     int foo(){
-         int a;
          int b;
          int c;
-
-         a = 10;
-         a = 11;
-         b = a;
-         c = 33 + a * a;
+         int a;
+         int d;
+         b = 6;
+         b = 5;
+         c = b + this.foo();
+         return 13;
     }
 }
