@@ -4,9 +4,9 @@ class MainParamStringArg {
          int c;
          int a;
          int d;
-         b = 6;
-         b = 5;
-         c = b + this.foo();
-         return 13;
+         b = 4;
+         b = b + 1;
+         a = b + 4;
+         return a;
     }
 }

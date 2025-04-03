@@ -26,50 +26,54 @@ public class JmmOptimizationImpl implements JmmOptimization {
         return new OllirResult(semanticsResult, ollirCode, Collections.emptyList());
     }
     public Boolean ConstantProp(JmmSemanticsResult semanticsResult){
+        //Backpropagation
+        //condiçao para ver a redefinçao esta errada
         Boolean changes = false;
         JmmNode root = semanticsResult.getRootNode();
         List<String> variables_names = new ArrayList<>();
-        List<JmmNode> values = new ArrayList<>();
+        List<JmmNode> values = new ArrayList<>(); //nao é suposto se rlista mas sim um valor uncio
 
-        //loop for constant variables
+        //Look for the first constant value
         for (JmmNode assignStmt : root.getDescendants(Kind.ASSIGN_STMT)){
-
             JmmNode varRef = assignStmt.getChild(0);
             JmmNode expr = assignStmt.getChild(1);
-            if(expr.getKind().equals("IntegerLiteral")){
 
+            if(expr.getKind().equals("IntegerLiteral")){
                 variables_names.add(varRef.get("name"));
                 values.add(expr);
-
                 break;
             }
         }
-        //Delete all constant declarations
+
+
+        //Delete constant declaration
         for(JmmNode assignstm : root.getDescendants(Kind.ASSIGN_STMT)){
             if(assignstm.getChild(0).get("name").equals(variables_names.get(0))){
                 assignstm.delete();
+                break;
             }
 
         }
 
-        //loop to replace the variables by the constant values
+        //loop to replace the variables by the constant value
         for (JmmNode varRefExpr : root.getDescendants(Kind.VAR_REF_EXPR)){
-            //System.out.println(varRefExpr);
+            //iterar sobre os varreft ou seja as varias os symbolos que posso substiruir pelo valor constante
 
+            //este if é basicamente para ver se o symbolo que vou substituir não é algo que esta à esquerda de um igual b = .... não posso substiruir o b
             if(variables_names.contains(varRefExpr.get("name")) && (varRefExpr.getIndexOfSelf() > 0 || !varRefExpr.getParent().getKind().equals("AssignStmt"))){
-                varRefExpr.getParent().add(values.get(variables_names.indexOf(varRefExpr.get("name"))),varRefExpr.getIndexOfSelf()); //replace VarExpr for IntegerLiberal
+                varRefExpr.getParent().add(values.get(variables_names.indexOf(varRefExpr.get("name"))),varRefExpr.getIndexOfSelf()); //adicionar o literal
 
-
-                varRefExpr.delete(); //Delete orignal VarExpr
+                varRefExpr.delete(); //Delete o varexpr original
                 changes = true;
             }
 
-            Optional<JmmNode> assignStmtAncestor = varRefExpr.getAncestor("AssignStmt");
+            //esta parte é para a propagação quando estou a redefinir a constante b = 10 e mais à frente tenho b = 11 our b = b+ 1 tenho que parar ai;
 
-            if (assignStmtAncestor.isPresent()) { //check is the value of some variable is redeclared
-                JmmNode assignStmt = assignStmtAncestor.get();
-
-                if (assignStmt.getChild(0).get("name").equals(variables_names.get(0))) {
+            Optional<JmmNode> assignStmtAncestor = varRefExpr.getAncestor("AssignStmt"); //buscar o assignstmt mais proxima do varreft que estamos a explorar
+            if (assignStmtAncestor.isPresent()) {
+                JmmNode assignStmt = assignStmtAncestor.get(); //vou busvcar o actual antecestor
+                //nao parar so a olhar para o siimbolo do lado esquerdo do igual b = b + 1; ele para quando ve o b da esquerda e nao subitui o b da direita eplo valor, b = 10 é outro caso
+                if (assignStmt.getChild(0).get("name").equals(variables_names.get(0)) ) { //o if para ver se a condiçao esta redefinidas nao esta bem!!! <--------
                     return true;
                 }
             }
@@ -80,7 +84,6 @@ public class JmmOptimizationImpl implements JmmOptimization {
     }
 
     public Boolean ConstantFolding(JmmSemanticsResult semanticsResult){
-
         JmmNode root = semanticsResult.getRootNode();
         Boolean changes = false;
         //loop to grab the constant values
@@ -130,7 +133,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
             Boolean changesInCurrentIteration = false;
 
             if (ConstantProp(semanticsResult)) changesInCurrentIteration = true;
-
+            System.out.println("vou fazer o folding!");
             if (ConstantFolding(semanticsResult)) changesInCurrentIteration = true;
 
             if (!changesInCurrentIteration) keepGoing = false;
