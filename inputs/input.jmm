@@ -1,12 +1,17 @@
 class MainParamStringArg {
+    int a;
     int foo(){
          int b;
          int c;
          int a;
          int d;
-         b = 4;
-         b = b + 1;
-         a = b + 4;
-         return a;
+         int e;
+         a = 10;
+         b = a + 5 + (6 * 2); // 27 supossedly
+         c = b + a; // 37
+         d = b + c + e; //64 + e
+         b=8;
+         a=12;
+         return a; //12
     }
 }
