@@ -54,6 +54,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
             Map<String, String> constantValues = new HashMap<>();
             for (JmmNode stmt : methodNode.getDescendants(Kind.STMT)) {
                 changes = changes || processStatementForPropagation(stmt, constantValues);
+
             }
         }
 
@@ -66,46 +67,43 @@ public class JmmOptimizationImpl implements JmmOptimization {
         switch (stmt.getKind()) {
             case "AssignStmt":
                 // Handle assignment statements (var = expr)
-                JmmNode lhs = stmt.getChild(0);
-                JmmNode rhs = stmt.getChild(1);
-                String varName = lhs.get("name");
+                if(!stmt.getParent().getKind().equals("IfStmt") && !stmt.getParent().getKind().equals("WhileStmt")) {
+                    JmmNode lhs = stmt.getChild(0);
+                    JmmNode rhs = stmt.getChild(1);
+                    String varName = lhs.get("name");
 
-                // First, replace any variable references in the right-hand expression
-                // with their constant values from our map
-                changes = replaceVariablesInExpr(rhs, constantValues);
+                    // First, replace any variable references in the right-hand expression
+                    // with their constant values from our map
+                    changes = replaceVariablesInExpr(rhs, constantValues);
 
-                // Then update our constant map based on the assignment
-                if (rhs.getKind().equals("IntegerLiteral")) {
-                    // If RHS is now a direct integer literal, record this as a constant
-                    constantValues.put(varName, rhs.get("value"));
-                } else {
-                    // Otherwise, variable is no longer a constant
-                    constantValues.remove(varName);
+                    // Then update our constant map based on the assignment
+                    if (rhs.getKind().equals("IntegerLiteral")) {
+                        // If RHS is now a direct integer literal, record this as a constant
+                        constantValues.put(varName, rhs.get("value"));
+                    } else {
+                        // Otherwise, variable is no longer a constant
+                        constantValues.remove(varName);
+                    }
                 }
                 break;
-            case "IfStmt":
-                //TODO
+            case "IfStmt", "WhileStmt", "ReturnStmt":
+                //do constant propagation of the
+                JmmNode condition = stmt.getChild(0);
+                changes = replaceVariablesInExpr(condition, constantValues);
                 break;
-            case "WhileStmt":
-                //TODO
-                break;
+
+
             case "ArrayAssignStmt":
+                if(!stmt.getParent().getKind().equals("IfStmt") && !stmt.getParent().getKind().equals("WhileStmt")) {
+                    JmmNode index = stmt.getChild(1);
+                    JmmNode rhs_array = stmt.getChild(2);
 
-                JmmNode index = stmt.getChild(1);
-                JmmNode rhs_array = stmt.getChild(2);
+                    changes = replaceVariablesInExpr(index, constantValues);
+                    changes = changes || replaceVariablesInExpr(rhs_array, constantValues);
 
-                // First, replace any variable references in the index of the array and the value of the assign in the array
-                // with their constant values from our map
-                changes = replaceVariablesInExpr(index, constantValues);
-                changes = changes || replaceVariablesInExpr(rhs_array, constantValues);
-
-
+                }
                 break;
-            case "ReturnStmt":
-                // Handle return statements - propagate constants in the return expression
-                JmmNode expr = stmt.getChild(0);
-                changes = replaceVariablesInExpr(expr, constantValues);
-                break;
+
         }
 
         return changes;
