@@ -4,9 +4,10 @@ class RecursiveMethod {
     public int factorial(int n) {
         int a;
          if (n < 2) {
-            return 1;
+            a = 1;
         } else {
-            return n * this.factorial(2);
+            a = n * this.factorial(2);
         }
+        return a;
     }
 }

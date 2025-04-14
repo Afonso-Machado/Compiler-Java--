@@ -93,6 +93,7 @@ public class OllirTest {
     }
 
     public void compileArithmetic(ClassUnit classUnit) {
+        System.out.println(classUnit);
         // Test name of the class
         assertEquals("Class name not what was expected", "CompileArithmetic", classUnit.getClassName());
 

@@ -36,6 +36,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
                        new ImportedType(),
                        new MainParamCheck(),
                        new LengthProperty(),
+                       new ReturnPresence(),
                        new VarArgsOutsideParameters(),
                        new ThisInStatic(),
                        new TypeChecking(),

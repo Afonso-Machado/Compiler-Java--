@@ -3,5 +3,6 @@ class A {
         int[] a;
         int size;
         size = a.length;
+        return 2;
     }
 }

@@ -1,22 +1,15 @@
-class MainParamStringArg {
-    int a;
-    int foo(){
-         int[] c;
-         int b;
-         b= 1;
-         a = 3* (b+1);
-
-        c = new int [3+a];
-
-        if (a < 3) c[a] = 1;
-        else a = 10;
-
-        while (a * b < 5){
-            b = 12;
-        }
-        b = a;
-
-
-         return a;
+import ioPlus;
+class ArrayAccess {
+    int faa(){
+        return 10;
     }
+	public int foo(int[] a) {
+		int result;
+		result = this.faa();
+
+
+		return result;
+	}
+
+
 }

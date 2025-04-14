@@ -1,17 +1,21 @@
 class NestedIfElse {
     public int complexCondition(int a, int b) {
+
+        int c;
         if (a < 10) {
             if (b < 20) {
-                return 1;
+                c = 1;
             } else {
-                return 2;
+                c = 2;
             }
         } else {
             if (b < 20) {
-                return 3;
+                c = 3;
             } else {
-                return 4;
+                c = 4;
             }
         }
+        return c;
     }
 }
+
