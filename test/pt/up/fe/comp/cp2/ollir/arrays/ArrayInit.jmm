@@ -4,6 +4,6 @@ class ArrayInit {
 	public static void main(String[] args) {
 	    int[] a;
         a = new int[5];
-        ioPlus.printResult(a.lengthz);
+        ioPlus.printResult(a.length);
 	}
 }

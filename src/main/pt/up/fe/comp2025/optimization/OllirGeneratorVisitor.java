@@ -40,7 +40,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private final TypeUtils types;
     private final OptUtils ollirTypes;
 
-
     private final OllirExprGeneratorVisitor exprVisitor;
 
     public OllirGeneratorVisitor(SymbolTable table) {
@@ -65,14 +64,65 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(EXPR_STMT, this::visitExprStmt);
         addVisit(METHOD_CALL, this::visitMethodCall);
         addVisit(ARRAY_ASSIGN_STMT,this::visitArrayAssignStmt);
+        addVisit(IF_STMT, this::visitIFStmt);
+        addVisit(WHILE_STMT, this::visitWhileStmt);
 
 
 //        setDefaultVisit(this::defaultVisit);
     }
 
+    //TODO: Ordem de passagem do if e do while não esta correta temp estao errados e os counter tambem
+    private String visitWhileStmt(JmmNode node, Void unused){
+        StringBuilder code = new StringBuilder();
+        int WhileCounter = node.getDescendants(WHILE_STMT).size();;
+        int conditionCounter = node.getDescendants(IF_STMT).size() + WhileCounter;
+        code.append(" while" + WhileCounter + ":\n");
+        var condition = exprVisitor.visit(node.getChild(0));
+        code.append(condition.getComputation());
 
+        code.append("if (!.bool " + condition.getCode() + ')' +
+                " goto endif" + conditionCounter + END_STMT);
 
+        var WhileCode = node.getChild(1).getChildren().stream()
+                .map(this::visit)
+                .collect(Collectors.joining());
+        code.append(WhileCode); //append ollir of the else
+        code.append('\n');
+        code.append("goto while" + WhileCounter + END_STMT);
+        code.append("endif" + conditionCounter + ":\n");
+        return code.toString();
+    }
 
+    private String visitIFStmt(JmmNode node, Void unused) {
+        StringBuilder code = new StringBuilder();
+        int ifCounter = node.getDescendants(IF_STMT).size();
+        int conditionCounter = node.getDescendants(IF_STMT).size() + node.getDescendants(WHILE_STMT).size();
+
+        var condition = exprVisitor.visit(node.getChild(0));
+        code.append(condition.getComputation());
+        code.append("if (");
+        code.append(condition.getCode());
+        code.append(") goto ");
+        code.append("then" + ifCounter);
+        code.append(END_STMT);
+
+        var ElseCode = node.getChild(2).getChildren().stream()
+                .map(this::visit)
+                .collect(Collectors.joining());
+
+        code.append(ElseCode); //append ollir of the else
+        code.append("goto endif" + conditionCounter + END_STMT);
+        code.append("then" + ifCounter + ":\n");
+        var IFCode = node.getChild(1).getChildren().stream()
+                .map(this::visit)
+                .collect(Collectors.joining());
+        code.append(IFCode); //append ollir of the else
+        code.append("endif" + conditionCounter + ":\n");
+
+        return code.toString();
+    }
+
+    //Ver melhor esta
     private String visitExprStmt(JmmNode node, Void unused){ //assuming it's a method call
 
             StringBuilder code = new StringBuilder();
@@ -94,7 +144,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             }
         return code.toString();
     }
-
+    //e esta
     private String visitMethodCall(JmmNode node, Void unused){
         StringBuilder code = new StringBuilder();
 
@@ -106,31 +156,30 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         if(className.getKind().equals("This")) caller = "this";
         else caller = className.get("name");
 
+
         var paramsCode = "";
-        //if imported and methods of the class not the object -- invokeStatic
-        //method must be imported
-        if(table.getImports().contains(typeOfClass.getName())){
-            code.append(INVOKE_STATIC);
-            paramsCode += caller + ", " + '"' + node.get("call") + '"';
-        }
-        //invokevirtual(c1.myClass, "put", 2.i32).V;  // c1.put(2);
-        else{ //Method declared on the class -- invokeVirtual
-            code.append(INVOKE_VIRTUAL);
-            paramsCode += caller + '.' + typeOfClass.getName() + ", " + '"' + node.get("call") + '"';
-        }
-
-
         int counter = node.getChildren().size() - 1;
         if(counter > 0) paramsCode += ", ";
         for(int i = 1; i < node.getChildren().size(); i++){
             counter -= 1;
-            paramsCode += node.getChild(i).get("name");
-            paramsCode += ollirTypes.toOllirType(types.getExprType(node.getChild(i)));
+            var param = exprVisitor.visit(node.getChild(i));
+            code.append(param.getComputation());
+            paramsCode += param.getCode();
             if(counter > 0) paramsCode += ", ";
         }
+
+        //if imported and methods of the class not the object -- invokeStatic
+        //method must be imported
+        if(table.getImports().contains(typeOfClass.getName())){
+            code.append(INVOKE_STATIC);
+            paramsCode = caller + ", " + '"' + node.get("call") + '"' + paramsCode;
+        }
+        //invokevirtual(c1.myClass, "put", 2.i32).V;  // c1.put(2);
+        else{ //Method declared on the class -- invokeVirtual
+            code.append(INVOKE_VIRTUAL);
+            paramsCode = caller + '.' + typeOfClass.getName() + ", " + '"' + node.get("call") + '"' + paramsCode;
+        }
         code.append("(" + paramsCode + ")");
-
-
         //method of the superclass, constructors and private methods -- invokeSpecial
         //invokespecial(c1.myClass,"<init>").V;  // myClass c1 = new myClass(3);
         return code.toString();
@@ -178,7 +227,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitAssignStmt(JmmNode node, Void unused) {
-        System.out.println(node);
+
         var rhs = exprVisitor.visit(node.getChild(1));
         StringBuilder code = new StringBuilder();
 
@@ -221,7 +270,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
         StringBuilder code = new StringBuilder();
-
 
         var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
 
@@ -329,6 +377,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 .collect(Collectors.joining("\n   ", "   ", ""));
 
         code.append(stmtsCode);
+        Type returnType = TypeUtils.convertType(node.getChild(0));
+        if(returnType.getName().equals("void")) {
+            code.append("ret.V");
+            code.append(END_STMT);
+        }
         code.append(R_BRACKET);
         code.append(NL);
 

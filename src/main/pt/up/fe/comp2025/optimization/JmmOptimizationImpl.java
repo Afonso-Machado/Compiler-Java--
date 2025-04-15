@@ -28,6 +28,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
         boolean changes;
+
         do {
             changes = constantProp(semanticsResult);
             changes = changes || constantFolding(semanticsResult);

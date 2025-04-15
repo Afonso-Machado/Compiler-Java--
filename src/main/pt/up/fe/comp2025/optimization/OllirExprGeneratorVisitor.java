@@ -6,6 +6,8 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.PreorderJmmVisitor;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
+import java.awt.desktop.SystemSleepEvent;
+
 import static pt.up.fe.comp2025.ast.Kind.*;
 
 /**
@@ -39,50 +41,79 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(NEW_ARRAY, this::visitNewArray);
         addVisit(ARRAY_ACCESS, this::visitArrayAccess);
         addVisit(METHOD_CALL, this::visiMethodCall);
+        addVisit(BOOLEAN_LITERAL, this::visitBoolean);
+        addVisit(ARRAY_LENGTH, this::visitArrayLength);
 
 //        setDefaultVisit(this::defaultVisit);
     }
 
-    private OllirExprResult visiMethodCall(JmmNode node, Void unused){
-        System.out.println(node);
+    private OllirExprResult visitArrayLength(JmmNode node, Void unused){
+
         StringBuilder computation = new StringBuilder();
-        String code = "";
-        JmmNode className = node.getChild(0);
-        System.out.println("className: " + className);
-        String caller;
-        Type typeOfClass = types.getExprType(className);
-        System.out.println("typeOfClass: " + typeOfClass);
-        //name of the thing that is calling can be this or not
-        if(className.getKind().equals("This")) caller = "this";
-        else caller = className.get("name");
 
-        var paramsCode = "";
-        //if imported and methods of the class not the object -- invokeStatic
-        //method must be imported
-        if(table.getImports().contains(typeOfClass.getName())){
-            computation.append("invokestatic");
-            paramsCode += caller + ", " + '"' + node.get("call") + '"';
-        }
-        //invokevirtual(c1.myClass, "put", 2.i32).V;  // c1.put(2);
-        else{ //Method declared on the class -- invokeVirtual
-            computation.append("invokevirtual");
-            paramsCode += caller + '.' + typeOfClass.getName() + ", " + '"' + node.get("call") + '"';
-        }
+        // code to compute self
+        Type resType = types.getExprType(node);
+        String resOllirType = ollirTypes.toOllirType(resType);
+        String code = ollirTypes.nextTemp() + resOllirType;
 
+        Type ChildType = types.getExprType(node.getChild(0));
+        String ChildOllirType = ollirTypes.toOllirType(ChildType);
 
-        int counter = node.getChildren().size() - 1;
-        if(counter > 0) paramsCode += ", ";
-        for(int i = 1; i < node.getChildren().size(); i++){
-            counter -= 1;
-            paramsCode += node.getChild(i).get("name");
-            paramsCode += ollirTypes.toOllirType(types.getExprType(node.getChild(i)));
-            if(counter > 0) paramsCode += ", ";
-        }
-        computation.append("(" + paramsCode + ")");
-        computation.append(ollirTypes.toOllirType(typeOfClass));
+        computation.append(code).append(SPACE)
+                .append(ASSIGN).append(resOllirType).append(SPACE)
+                .append("arraylength(" + node.getChild(0).get("name")).append(ChildOllirType).append(")").append(resOllirType).append(END_STMT);
 
-        System.out.println("computation: " + computation);
         return new OllirExprResult(code, computation);
+    }
+    private OllirExprResult visitBoolean(JmmNode node, Void unused) {
+        Type boolType = types.getExprType(node);
+        String ollirBoolType = ollirTypes.toOllirType(boolType);
+        String code = (node.get("value").equals("true") ? "1" : "0") + ollirBoolType;
+        return new OllirExprResult(code);
+    }
+    private OllirExprResult visiMethodCall(JmmNode node, Void unused){
+            StringBuilder computation = new StringBuilder();
+
+            Type resType = types.getExprType(node);
+            String resOllirType = ollirTypes.toOllirType(resType);
+            String code = ollirTypes.nextTemp() + resOllirType;
+
+            JmmNode className = node.getChild(0);
+            String caller;
+            Type typeOfClass = types.getExprType(className);
+
+            //name of the thing that is calling can be this or not
+            if(className.getKind().equals("This")) caller = "this";
+            else caller = className.get("name");
+
+            computation.append(code).append(SPACE)
+                    .append(ASSIGN).append(resOllirType).append(SPACE);
+
+            var paramsCode = "";
+            int counter = node.getChildren().size() - 1;
+            if(counter > 0) paramsCode += ", ";
+            for(int i = 1; i < node.getChildren().size(); i++){
+                counter -= 1;
+                var param = visit(node.getChild(i));
+                computation.append(param.getComputation());
+                paramsCode += param.getCode();
+                if(counter > 0) paramsCode += ", ";
+            }
+
+            //if imported and methods of the class not the object -- invokeStatic
+            //method must be imported
+            if(table.getImports().contains(typeOfClass.getName())){
+                computation.append("invokestatic");
+                paramsCode = caller + ", " + '"' + node.get("call") + '"' + paramsCode;
+            }
+            //invokevirtual(c1.myClass, "put", 2.i32).V;  // c1.put(2);
+            else{ //Method declared on the class -- invokeVirtual
+                computation.append("invokevirtual");
+                paramsCode = caller + '.' + typeOfClass.getName() + ", " + '"' + node.get("call") + '"' + paramsCode;
+            }
+            computation.append("(" + paramsCode + ")");
+            computation.append(resOllirType).append(END_STMT);
+            return new OllirExprResult(code, computation);
 
     }
     private OllirExprResult visitArrayAccess(JmmNode node, Void unused){
@@ -93,13 +124,15 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String resOllirType = ollirTypes.toOllirType(resType);
         String code = ollirTypes.nextTemp() + ".i32"; //constroi lado esquerdo da computaçao
 
+        var acessExpr = visit(node.getChild(1));
 
-
+        computation.append(acessExpr.getComputation());
+        System.out.println("acessExpr: " + acessExpr.getComputation());
         //computation ->  tmp0.i32 :=.i32 a.array.i32[0.i32].i32;
         //code -> tmp1.C
         computation.append(code).append(SPACE)
                 .append(ASSIGN).append(".i32").append(SPACE)
-                .append(node.getChild(0).get("name")).append(resOllirType).append("[" + node.getChild(1).get("value") + ".i32]").append(".i32")
+                .append(node.getChild(0).get("name")).append(resOllirType).append("[" + acessExpr.getCode() + ']').append(".i32")
                 .append(END_STMT);
 
         return new OllirExprResult(code, computation);
