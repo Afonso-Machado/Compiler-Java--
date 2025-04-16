@@ -5,9 +5,11 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.JmmNodeImpl;
 import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
+import pt.up.fe.comp2025.CompilerConfig;
 import pt.up.fe.comp2025.ast.Kind;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class JmmOptimizationImpl implements JmmOptimization {
 
@@ -27,7 +29,12 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
-        boolean changes;
+
+        Map<String, String> config = semanticsResult.getConfig();
+        if (!CompilerConfig.getOptimize(config)) {
+            return semanticsResult; // Return the result without optimizations
+        }
+        boolean changes = false;
 
         do {
             changes = constantProp(semanticsResult);
@@ -39,7 +46,10 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
-
+        Map<String, String> config = ollirResult.getConfig();
+        if (!CompilerConfig.getOptimize(config)) {
+            return ollirResult; // Return the result without optimizations
+        }
         //TODO: Do your OLLIR-based optimizations here
 
         return ollirResult;
@@ -86,12 +96,56 @@ public class JmmOptimizationImpl implements JmmOptimization {
                     }
                 }
                 break;
-            case "IfStmt", "WhileStmt", "ReturnStmt":
+            case "ReturnStmt":
                 //do constant propagation of the
                 JmmNode condition = stmt.getChild(0);
                 changes = replaceVariablesInExpr(condition, constantValues);
                 break;
+            case "WhileStmt":
+                // Identify modified variables in the loop body
+                Set<String> modifiedInLoop = new HashSet<>();
+                findModifiedVariables(stmt.getChild(1), modifiedInLoop);
 
+                // Copy the current constant values to a new map for the loop
+                Map<String, String> loopConstants = new HashMap<>(constantValues);
+
+                // Remove modified variables from the loop constants
+                for (String var : modifiedInLoop) {
+                    loopConstants.remove(var);
+                }
+
+                // Process the loop condition
+                changes = replaceVariablesInExpr(stmt.getChild(0), loopConstants);
+
+                // Process the loop body with the updated constant map
+                for (JmmNode child : stmt.getChild(1).getChildren()) {
+                    changes = processStatementForPropagation(child, loopConstants) || changes;
+                }
+
+                // Update the original constant values map
+                for (String var : modifiedInLoop) {
+                    constantValues.remove(var);
+                }
+                break;
+
+            case "IfStmt":
+                // Process condition
+                changes = replaceVariablesInExpr(stmt.getChild(0), constantValues);
+
+                // Process then and else branches
+                Map<String, String> thenMap = new HashMap<>(constantValues);
+                Map<String, String> elseMap = new HashMap<>(constantValues);
+
+                processStatementForPropagation(stmt.getChild(1), thenMap);
+                processStatementForPropagation(stmt.getChild(2), elseMap);
+
+                // Maintain only the common constant values between then and else branches
+                constantValues.keySet().retainAll(
+                        thenMap.keySet().stream()
+                                .filter(k -> elseMap.containsKey(k) && thenMap.get(k).equals(elseMap.get(k)))
+                                .collect(Collectors.toSet())
+                );
+                break;
 
             case "ArrayAssignStmt":
                 if(!stmt.getParent().getKind().equals("IfStmt") && !stmt.getParent().getKind().equals("WhileStmt")) {
@@ -103,10 +157,38 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
                 }
                 break;
+            case "ScopeStmt":
+                for (JmmNode child : stmt.getChildren()) {
+                    changes = processStatementForPropagation(child, constantValues) || changes;
+                }
+                break;
 
+            default:
+
+                for (JmmNode child : stmt.getChildren()) {
+                    if (child.getKind().contains("Stmt")) { // if the child is a statement
+                        changes = processStatementForPropagation(child, constantValues) || changes;
+                    } else { // if the child is an expression
+                        changes = replaceVariablesInExpr(child, constantValues) || changes;
+                    }
+                }
+                break;
         }
 
         return changes;
+    }
+
+    // to find modified variables in the loop body
+    private void findModifiedVariables(JmmNode node, Set<String> modifiedVars) {
+        if (node.getKind().equals("AssignStmt") &&
+                node.getChild(0).getKind().equals("VarRefExpr")) {
+            modifiedVars.add(node.getChild(0).get("name"));
+        }
+
+        // Search in children
+        for (JmmNode child : node.getChildren()) {
+            findModifiedVariables(child, modifiedVars);
+        }
     }
 
     private boolean replaceVariablesInExpr(JmmNode expr, Map<String, String> constantValues) {
