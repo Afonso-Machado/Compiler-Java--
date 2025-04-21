@@ -1,0 +1,8 @@
+import io;
+
+class ReturnNotLastStmt {
+    public int foo() {
+        return 1;
+        io.println(1);
+    }
+}

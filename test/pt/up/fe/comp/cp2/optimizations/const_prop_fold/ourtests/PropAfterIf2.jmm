@@ -1,0 +1,14 @@
+class PropAfterIf2 {
+    public int foo(){
+      int a;
+      a = 3;
+
+      if (true) {
+        a = 4;
+      } else {
+        a = 4;
+      }
+
+      return a;
+    }
+}

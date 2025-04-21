@@ -1,0 +1,11 @@
+class PropArrayAssignment {
+    public int foo(){
+      int[] a;
+      int b;
+      b = 2;
+
+      a[b] = b + 1;
+
+      return a[0];
+    }
+}

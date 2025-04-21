@@ -1,0 +1,16 @@
+class PropAfterIf {
+    public int foo(){
+	  int a;
+	  a = 1;
+
+	  if (a < 3) {
+	  } else {
+	  }
+
+	  return a;
+	}
+
+    public static void main(String[] args) {
+
+    }
+}

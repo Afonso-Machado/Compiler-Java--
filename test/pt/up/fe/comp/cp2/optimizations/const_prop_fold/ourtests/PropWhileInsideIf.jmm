@@ -1,0 +1,19 @@
+import io;
+
+class PropWhileInsideIf {
+    public int foo(){
+      int a;
+      a = 1;
+
+      if (a < 4) {
+        a = 5;
+        while(a < 4) {
+          io.println(a);
+        }
+      } else {
+        io.println(a);
+      }
+
+      return a;
+    }
+}

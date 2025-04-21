@@ -1,0 +1,14 @@
+import io;
+
+class PropIfCondition {
+    public int foo(){
+      int a;
+      a = 1;
+
+      while(a < 4) {
+          io.println(a);
+      }
+
+      return a;
+    }
+}

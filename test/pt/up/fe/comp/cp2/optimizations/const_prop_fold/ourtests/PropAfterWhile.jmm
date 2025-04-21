@@ -1,0 +1,12 @@
+class PropAfterWhile {
+    public int foo(){
+      int a;
+      a = 3;
+
+      while (true) {
+        a = 2;
+      }
+
+      return a;
+    }
+}

@@ -1,0 +1,6 @@
+class LoneExpression {
+    public int foo() {
+        1 * 4;
+        return 0;
+    }
+}

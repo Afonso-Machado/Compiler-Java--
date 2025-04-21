@@ -1,0 +1,6 @@
+class MoreThanOneReturn {
+    public int foo() {
+        return 1;
+        return 1;
+    }
+}
