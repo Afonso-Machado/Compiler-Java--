@@ -5,9 +5,9 @@ class PropWhileInsideIf {
       int a;
       a = 1;
 
-      if (1 < 4) {
+      if (true) {
         a = 5;
-        while(5 < 4) {
+        while(false) {
           io.println(5);
         }
       } else {

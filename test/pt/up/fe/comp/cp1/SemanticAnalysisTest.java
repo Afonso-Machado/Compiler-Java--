@@ -415,4 +415,11 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ReturnNotLastStmt.jmm"));
         TestUtils.mustFail(result);
     }
+
+    @Test
+    public void TypeCheckOfImportedMethod() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/TypeCheckOfImportedMethod.jmm"));
+        TestUtils.noErrors(result);
+    }
 }

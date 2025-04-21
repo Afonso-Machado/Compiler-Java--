@@ -1,0 +1,10 @@
+import A;
+
+class PropInsideIf {
+    public int foo(){
+
+	  if (1 < A.fee()) {} else  {}
+
+	  return 1;
+	}
+}

@@ -1,0 +1,8 @@
+class FoldBoolean {
+    public int foo(){
+
+      if (true) {} else {}
+
+      return 1;
+    }
+}

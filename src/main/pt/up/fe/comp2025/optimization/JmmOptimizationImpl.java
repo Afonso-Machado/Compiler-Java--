@@ -143,7 +143,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
                 changes = replaceVariablesInExpr(rhs, constantValues);
 
                 // Then update our constant map based on the assignment
-                if (rhs.getKind().equals("IntegerLiteral")) {
+                if (rhs.getKind().equals("IntegerLiteral") || rhs.getKind().equals("BooleanLiteral")) {
                     // If RHS is now a direct integer literal, record this as a constant
                     constantValues.put(varName, rhs.get("value"));
                 } else {
@@ -181,9 +181,17 @@ public class JmmOptimizationImpl implements JmmOptimization {
         if (expr.getKind().equals("VarRefExpr")) {
             String varName = expr.get("name");
             if (constantValues.containsKey(varName)) {
-                // Create a new IntegerLiteral node with the constant value
-                JmmNodeImpl constNode = new JmmNodeImpl(List.of("IntegerLiteral"));
+                // Create a new literal node with the constant value
+                JmmNodeImpl constNode;
+
+                if (constantValues.get(varName).equals("false") || constantValues.get(varName).equals("true")) {
+                    constNode = new JmmNodeImpl(List.of("BooleanLiteral"));
+                } else {
+                    constNode = new JmmNodeImpl(List.of("IntegerLiteral"));
+                }
+
                 constNode.put("value", constantValues.get(varName));
+
                 // Replace the variable reference with the constant in the AST
                 expr.replace(constNode);
 
@@ -206,7 +214,6 @@ public class JmmOptimizationImpl implements JmmOptimization {
         // For each method, process all statements in order
         for (JmmNode methodNode : root.getDescendants(Kind.METHOD_DECL)) {
             for (JmmNode stmt : methodNode.getChildren(Kind.STMT)) {
-                //System.out.println(stmt);
                 // For each statement, try to fold constant expressions
                 changes = changes || foldConstantsInStatement(stmt);
             }
@@ -225,10 +232,9 @@ public class JmmOptimizationImpl implements JmmOptimization {
         }
 
         // Handle parentheses by "unwrapping" them
-        if (node.getKind().equals("Parenthesized") && node.getNumChildren()==1 && node.getChild(0).getKind().equals("IntegerLiteral")) {
+        if (node.getKind().equals("Parenthesized") && node.getNumChildren()==1) {
             JmmNode child = node.getChild(0);
-            node.getParent().add(child, node.getIndexOfSelf());
-            node.delete();
+            node.replace(child);
             return true;
         }
         // Check if this node is a binary expression that can be folded
@@ -240,26 +246,45 @@ public class JmmOptimizationImpl implements JmmOptimization {
             if (left.getKind().equals("IntegerLiteral") && right.getKind().equals("IntegerLiteral")) {
                 int leftValue = Integer.parseInt(left.get("value"));
                 int rightValue = Integer.parseInt(right.get("value"));
-                int result;
+
+                JmmNodeImpl integerLiteral = new JmmNodeImpl(List.of("IntegerLiteral"));
+                JmmNodeImpl booleanLiteral = new JmmNodeImpl(List.of("BooleanLiteral"));
 
                 switch (node.get("op")) {
-                    case "+": result = leftValue + rightValue; break;
-                    case "-": result = leftValue - rightValue; break;
-                    case "*": result = leftValue * rightValue; break;
+                    case "+":
+                        integerLiteral.put("value", String.valueOf(leftValue + rightValue));
+                        node.replace(integerLiteral);
+                        break;
+                    case "-":
+                        integerLiteral.put("value", String.valueOf(leftValue - rightValue));
+                        node.replace(integerLiteral);
+                        break;
+                    case "*":
+                        integerLiteral.put("value", String.valueOf(leftValue * rightValue));
+                        node.replace(integerLiteral);
+                        break;
                     case "/":
                         if (rightValue == 0) return changes; // Skip division by zero
-                        result = leftValue / rightValue;
+                        integerLiteral.put("value", String.valueOf(leftValue / rightValue));
+                        node.replace(integerLiteral);
+                        break;
+                    case "<":
+                        booleanLiteral.put("value", String.valueOf(leftValue < rightValue));
+                        node.replace(booleanLiteral);
                         break;
                     default: return changes;
                 }
-                // Create a new literal node with the computed result
-                JmmNodeImpl folded = new JmmNodeImpl(List.of("IntegerLiteral"));
-                folded.put("value", String.valueOf(result));
 
-                // Replace the entire expression with the computed literal
-                node.getParent().add(folded, node.getIndexOfSelf());
-                node.delete();
                 return true;
+            }
+        } else if (node.getKind().equals("Not"))  {
+            JmmNode operand = node.getChild(0);
+
+            // Check if operand is now a constant boolean
+            if (operand.getKind().equals("BooleanLiteral")) {
+                JmmNodeImpl booleanLiteral = new JmmNodeImpl(List.of("BooleanLiteral"));
+                booleanLiteral.put("value", String.valueOf(!operand.getBoolean("value", false)));
+                node.replace(booleanLiteral);
             }
         }
 

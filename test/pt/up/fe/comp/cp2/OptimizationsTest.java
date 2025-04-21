@@ -291,7 +291,7 @@ public class OptimizationsTest {
     }
 
     @Test
-    public void constPropWhileInIf() {
+    public void constPropWhileInsideIf() {
 
         String originalFile = "const_prop_fold/ourtests/PropWhileInsideIf.jmm";
         String expectedFile = "const_prop_fold/ourtests/PropWhileInsideIfResult.jmm";
@@ -323,6 +323,48 @@ public class OptimizationsTest {
 
         String originalFile = "const_prop_fold/ourtests/PropArrayAssignment.jmm";
         String expectedFile = "const_prop_fold/ourtests/PropArrayAssignmentResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constPropBoolean() {
+
+        String originalFile = "const_prop_fold/ourtests/PropBoolean.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropBooleanResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constFoldBoolean() {
+
+        String originalFile = "const_prop_fold/ourtests/FoldBoolean.jmm";
+        String expectedFile = "const_prop_fold/ourtests/FoldBooleanResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constFoldNegation() {
+
+        String originalFile = "const_prop_fold/ourtests/FoldNegation.jmm";
+        String expectedFile = "const_prop_fold/ourtests/FoldNegationResult.jmm";
 
         var original = getOllirResult(originalFile);
         var optimized = getOllirResultOpt(originalFile);

@@ -1,0 +1,5 @@
+class FoldNegation {
+    public boolean foo(){
+      return !true;
+    }
+}
