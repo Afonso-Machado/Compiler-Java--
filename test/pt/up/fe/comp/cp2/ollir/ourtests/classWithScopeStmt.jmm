@@ -1,0 +1,11 @@
+class ClassWithScopeStmt{
+
+    int foo() {
+        int a;
+        {
+            a = 4;
+        }
+        return 1;
+    }
+
+}

@@ -1,5 +1,6 @@
 package pt.up.fe.comp.cp2;
 
+import org.junit.Assert;
 import org.junit.Test;
 import org.specs.comp.ollir.ArrayOperand;
 import org.specs.comp.ollir.ClassUnit;
@@ -337,4 +338,11 @@ public class OllirTest {
         CpUtils.assertEquals("Number of array reads", 6, numArrayReads, result);
     }
 
+    @Test
+    public void classWithScopeStmt() {
+        var translation = getOllirResult("ourtests/classWithScopeStmt.jmm");
+        var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/classWithScopeStmtResult.jmm");
+
+        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+    }
 }
