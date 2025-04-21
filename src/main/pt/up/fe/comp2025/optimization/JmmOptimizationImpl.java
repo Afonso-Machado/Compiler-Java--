@@ -9,7 +9,6 @@ import pt.up.fe.comp2025.CompilerConfig;
 import pt.up.fe.comp2025.ast.Kind;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class JmmOptimizationImpl implements JmmOptimization {
 
