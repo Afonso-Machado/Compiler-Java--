@@ -394,4 +394,25 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MainDoesntReturnsVoid.jmm"));
         TestUtils.mustFail(result);
     }
+
+    @Test
+    public void MoreThanOneReturn() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MoreThanOneReturn.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void LoneExpression() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/LoneExpression.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ReturnNotLastStmt() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ReturnNotLastStmt.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

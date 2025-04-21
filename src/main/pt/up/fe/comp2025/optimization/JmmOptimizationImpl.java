@@ -30,10 +30,13 @@ public class JmmOptimizationImpl implements JmmOptimization {
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
 
+        // Early return if optimization config is not enabled
         Map<String, String> config = semanticsResult.getConfig();
         if (!CompilerConfig.getOptimize(config)) {
-            return semanticsResult; // Return the result without optimizations
+            return semanticsResult;
         }
+
+        // Apply optimizations until no more changes are possible
         boolean changes = false;
 
         do {
@@ -62,9 +65,8 @@ public class JmmOptimizationImpl implements JmmOptimization {
         for (JmmNode methodNode : root.getDescendants(Kind.METHOD_DECL)) {
             // Create a map for each method's scope
             Map<String, String> constantValues = new HashMap<>();
-            for (JmmNode stmt : methodNode.getDescendants(Kind.STMT)) {
+            for (JmmNode stmt : methodNode.getChildren(Kind.STMT)) {
                 changes = changes || processStatementForPropagation(stmt, constantValues);
-
             }
         }
 
@@ -75,120 +77,102 @@ public class JmmOptimizationImpl implements JmmOptimization {
         boolean changes = false;
 
         switch (stmt.getKind()) {
-            case "AssignStmt":
-                // Handle assignment statements (var = expr)
-                if(!stmt.getParent().getKind().equals("IfStmt") && !stmt.getParent().getKind().equals("WhileStmt")) {
-                    JmmNode lhs = stmt.getChild(0);
-                    JmmNode rhs = stmt.getChild(1);
-                    String varName = lhs.get("name");
-
-                    // First, replace any variable references in the right-hand expression
-                    // with their constant values from our map
-                    changes = replaceVariablesInExpr(rhs, constantValues);
-
-                    // Then update our constant map based on the assignment
-                    if (rhs.getKind().equals("IntegerLiteral")) {
-                        // If RHS is now a direct integer literal, record this as a constant
-                        constantValues.put(varName, rhs.get("value"));
-                    } else {
-                        // Otherwise, variable is no longer a constant
-                        constantValues.remove(varName);
-                    }
+            case "ScopeStmt":
+                // Propagate constants to every statement inside the scope
+                for (JmmNode child : stmt.getChildren()) {
+                    changes = processStatementForPropagation(child, constantValues) || changes;
                 }
+
                 break;
-            case "ReturnStmt":
-                //do constant propagation of the
-                JmmNode condition = stmt.getChild(0);
-                changes = replaceVariablesInExpr(condition, constantValues);
+            case "IfStmt":
+                // Propagate constants to condition
+                changes = replaceVariablesInExpr(stmt.getChild(0), constantValues);
+
+                // Process then and else branches
+                // Create constant maps for each branch
+                Map<String, String> thenMap = new HashMap<>(constantValues);
+                Map<String, String> elseMap = new HashMap<>(constantValues);
+
+                changes = processStatementForPropagation(stmt.getChild(1), thenMap) || changes;
+                changes = processStatementForPropagation(stmt.getChild(2), elseMap) || changes;
+
+                // Maintain only the common constant values between then and else branches
+                constantValues.clear();
+                thenMap.keySet().stream()
+                        .filter(k -> elseMap.containsKey(k) && thenMap.get(k).equals(elseMap.get(k)))
+                        .forEach(k -> constantValues.put(k, thenMap.get(k)));
+
                 break;
             case "WhileStmt":
                 // Identify modified variables in the loop body
                 Set<String> modifiedInLoop = new HashSet<>();
-                findModifiedVariables(stmt.getChild(1), modifiedInLoop);
 
-                // Copy the current constant values to a new map for the loop
-                Map<String, String> loopConstants = new HashMap<>(constantValues);
-
-                // Remove modified variables from the loop constants
-                for (String var : modifiedInLoop) {
-                    loopConstants.remove(var);
+                for (JmmNode assignment : stmt.getChild(1).getDescendants(Kind.ASSIGN_STMT)) {
+                    if (assignment.getChild(0).getKind().equals("VarRefExpr")) modifiedInLoop.add(assignment.getChild(0).get("name"));
                 }
 
-                // Process the loop condition
-                changes = replaceVariablesInExpr(stmt.getChild(0), loopConstants);
-
-                // Process the loop body with the updated constant map
-                for (JmmNode child : stmt.getChild(1).getChildren()) {
-                    changes = processStatementForPropagation(child, loopConstants) || changes;
-                }
-
-                // Update the original constant values map
+                // Update the constant values map
                 for (String var : modifiedInLoop) {
                     constantValues.remove(var);
                 }
-                break;
 
-            case "IfStmt":
-                // Process condition
+                // Process the loop condition
                 changes = replaceVariablesInExpr(stmt.getChild(0), constantValues);
 
-                // Process then and else branches
-                Map<String, String> thenMap = new HashMap<>(constantValues);
-                Map<String, String> elseMap = new HashMap<>(constantValues);
-
-                processStatementForPropagation(stmt.getChild(1), thenMap);
-                processStatementForPropagation(stmt.getChild(2), elseMap);
-
-                // Maintain only the common constant values between then and else branches
-                constantValues.keySet().retainAll(
-                        thenMap.keySet().stream()
-                                .filter(k -> elseMap.containsKey(k) && thenMap.get(k).equals(elseMap.get(k)))
-                                .collect(Collectors.toSet())
-                );
-                break;
-
-            case "ArrayAssignStmt":
-                if(!stmt.getParent().getKind().equals("IfStmt") && !stmt.getParent().getKind().equals("WhileStmt")) {
-                    JmmNode index = stmt.getChild(1);
-                    JmmNode rhs_array = stmt.getChild(2);
-
-                    changes = replaceVariablesInExpr(index, constantValues);
-                    changes = changes || replaceVariablesInExpr(rhs_array, constantValues);
-
-                }
-                break;
-            case "ScopeStmt":
-                for (JmmNode child : stmt.getChildren()) {
+                // Process the loop body with the updated constant map
+                for (JmmNode child : stmt.getChild(1).getChildren()) {
                     changes = processStatementForPropagation(child, constantValues) || changes;
                 }
+
                 break;
+            case "ArrayAssignStmt":
+                JmmNode index = stmt.getChild(1);
+                JmmNode rhs_array = stmt.getChild(2);
 
+                changes = replaceVariablesInExpr(index, constantValues);
+                changes = changes || replaceVariablesInExpr(rhs_array, constantValues);
+
+                break;
+            case "AssignStmt":
+                // Handle assignment statements (var = expr)
+                JmmNode lhs = stmt.getChild(0);
+                JmmNode rhs = stmt.getChild(1);
+                String varName = lhs.get("name");
+
+                // First, replace any variable references in the right-hand expression
+                // with their constant values from our map
+                changes = replaceVariablesInExpr(rhs, constantValues);
+
+                // Then update our constant map based on the assignment
+                if (rhs.getKind().equals("IntegerLiteral")) {
+                    // If RHS is now a direct integer literal, record this as a constant
+                    constantValues.put(varName, rhs.get("value"));
+                } else {
+                    // Otherwise, variable is no longer a constant
+                    constantValues.remove(varName);
+                }
+
+                break;
+            case "ReturnStmt":
+                // Propagate constants to the expression
+                JmmNode expression = stmt.getChild(0);
+                changes = replaceVariablesInExpr(expression, constantValues);
+
+                break;
             default:
-
+                // This case only occurs for ExprStmt, however it is handled in a "generic" way
                 for (JmmNode child : stmt.getChildren()) {
-                    if (child.getKind().contains("Stmt")) { // if the child is a statement
+                    if (child.getKind().contains("Stmt")) { // If the child is a statement handle it as such
                         changes = processStatementForPropagation(child, constantValues) || changes;
-                    } else { // if the child is an expression
+                    } else { // If the child is an expression simply propagate constants for that expression
                         changes = replaceVariablesInExpr(child, constantValues) || changes;
                     }
                 }
+
                 break;
         }
 
         return changes;
-    }
-
-    // to find modified variables in the loop body
-    private void findModifiedVariables(JmmNode node, Set<String> modifiedVars) {
-        if (node.getKind().equals("AssignStmt") &&
-                node.getChild(0).getKind().equals("VarRefExpr")) {
-            modifiedVars.add(node.getChild(0).get("name"));
-        }
-
-        // Search in children
-        for (JmmNode child : node.getChildren()) {
-            findModifiedVariables(child, modifiedVars);
-        }
     }
 
     private boolean replaceVariablesInExpr(JmmNode expr, Map<String, String> constantValues) {
@@ -202,8 +186,8 @@ public class JmmOptimizationImpl implements JmmOptimization {
                 JmmNodeImpl constNode = new JmmNodeImpl(List.of("IntegerLiteral"));
                 constNode.put("value", constantValues.get(varName));
                 // Replace the variable reference with the constant in the AST
-                expr.getParent().add(constNode, expr.getIndexOfSelf());
-                expr.delete();
+                expr.replace(constNode);
+
                 changes = true;
             }
         }

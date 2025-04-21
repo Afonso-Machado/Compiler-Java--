@@ -180,4 +180,155 @@ public class OptimizationsTest {
         CpUtils.assertFindLiteral("15", method, optimized);
     }
 
+    @Test
+    public void constPropIfCondition() {
+
+        String originalFile = "const_prop_fold/ourtests/PropIfCondition.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropIfConditionResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void noConstPropAfterIf() {
+
+        String originalFile = "const_prop_fold/ourtests/noConstPropAfterIf.jmm";
+        String expectedFile = "const_prop_fold/ourtests/noConstPropAfterIfResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constPropAfterIf() {
+
+        String originalFile = "const_prop_fold/ourtests/PropAfterIf.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropAfterIfResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constPropInsideIf() {
+
+        String originalFile = "const_prop_fold/ourtests/PropInsideIf.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropInsideIfResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constPropInsideIf2() {
+
+        String originalFile = "const_prop_fold/ourtests/PropInsideIf2.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropInsideIf2Result.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constPropWhile() {
+
+        String originalFile = "const_prop_fold/ourtests/PropWhile.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropWhileResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constNoPropWhile() {
+
+        String originalFile = "const_prop_fold/ourtests/NoPropWhile.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                original.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constPropAfterIf2() {
+
+        String originalFile = "const_prop_fold/ourtests/PropAfterIf2.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropAfterIf2Result.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constPropWhileInIf() {
+
+        String originalFile = "const_prop_fold/ourtests/PropWhileInsideIf.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropWhileInsideIfResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constPropAfterWhile() {
+
+        String originalFile = "const_prop_fold/ourtests/PropAfterWhile.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropAfterWhileResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
+
+    @Test
+    public void constPropArrayAssignment() {
+
+        String originalFile = "const_prop_fold/ourtests/PropArrayAssignment.jmm";
+        String expectedFile = "const_prop_fold/ourtests/PropArrayAssignmentResult.jmm";
+
+        var original = getOllirResult(originalFile);
+        var optimized = getOllirResultOpt(originalFile);
+        var expected = getOllirResult(expectedFile);
+
+        CpUtils.assertEquals("Optimization did not result in expected behaviour",
+                expected.getOllirCode(), optimized.getOllirCode(), optimized);
+    }
 }
