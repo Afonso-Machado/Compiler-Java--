@@ -1,0 +1,10 @@
+class InvokeStaticMain {
+
+    public static void main(String[] args) {
+        InvokeStaticMain a;
+        a = new InvokeStaticMain();
+
+        a.main(args);
+    }
+
+}

@@ -1,0 +1,18 @@
+
+InvokeStaticMain {
+
+
+.construct InvokeStaticMain().V {
+    invokespecial(this, "<init>").V;
+}
+
+.method public static main(args.array.String).V {
+   tmp0.InvokeStaticMain :=.InvokeStaticMain new(InvokeStaticMain).InvokeStaticMain;
+invokespecial(tmp0.InvokeStaticMain, "<init>").V;
+a.InvokeStaticMain :=.InvokeStaticMain tmp0.InvokeStaticMain;
+
+   invokestatic(InvokeStaticMain, "main", args.array.String).V;
+ret.V;
+}
+
+}

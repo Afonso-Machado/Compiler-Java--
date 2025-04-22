@@ -1,0 +1,8 @@
+class NegationOperandNotBool {
+
+    public int func() {
+        int[] a;
+        return a[true];
+    }
+
+}

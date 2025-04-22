@@ -1,0 +1,7 @@
+class NegationOperandNotBool {
+
+    public boolean func() {
+        return !5;
+    }
+
+}

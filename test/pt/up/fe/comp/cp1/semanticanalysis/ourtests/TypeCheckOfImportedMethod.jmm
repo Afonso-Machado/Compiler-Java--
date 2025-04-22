@@ -2,8 +2,9 @@ import A;
 
 class PropInsideIf {
     public int foo(){
-
-	  if (1 < A.fee()) {} else  {}
+      int[] a;
+      a[0] = A.fee();
+	  if (1 < a[0]) {} else  {}
 
 	  return 1;
 	}

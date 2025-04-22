@@ -1,0 +1,25 @@
+
+DuplicateIf {
+
+
+.construct DuplicateIf().V {
+    invokespecial(this, "<init>").V;
+}
+
+.method public func(a.i32).i32 {
+   tmp0.bool :=.bool a.i32 <.bool 2.i32;
+if (tmp0.bool) goto then0;
+goto endif0;
+then0:
+endif0:
+
+   tmp1.bool :=.bool a.i32 <.bool 2.i32;
+if (tmp1.bool) goto then1;
+goto endif1;
+then1:
+endif1:
+
+   ret.i32 1.i32;
+}
+
+}

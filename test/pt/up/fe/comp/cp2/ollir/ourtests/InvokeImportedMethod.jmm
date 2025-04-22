@@ -1,0 +1,12 @@
+import A;
+
+class InvokeImportedMethod {
+
+    public static void main(String[] args) {
+        A a;
+        a = new A();
+
+        a.foo();
+    }
+
+}

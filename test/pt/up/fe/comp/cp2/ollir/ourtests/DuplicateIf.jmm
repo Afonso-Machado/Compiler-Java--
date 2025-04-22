@@ -1,0 +1,17 @@
+class DuplicateIf {
+
+    public int func(int a){
+
+        int a;
+		if (a < 2) {
+
+		} else {}
+
+		if (a < 2) {
+
+        } else {}
+
+        return 1;
+    }
+
+}

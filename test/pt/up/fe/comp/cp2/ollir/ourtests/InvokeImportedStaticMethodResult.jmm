@@ -1,0 +1,15 @@
+import A;
+
+InvokeImportedStaticMethod {
+
+
+.construct InvokeImportedStaticMethod().V {
+    invokespecial(this, "<init>").V;
+}
+
+.method public static main(args.array.String).V {
+   invokestatic(A, "foo").V;
+ret.V;
+}
+
+}

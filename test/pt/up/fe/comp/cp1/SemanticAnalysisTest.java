@@ -422,4 +422,18 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/TypeCheckOfImportedMethod.jmm"));
         TestUtils.noErrors(result);
     }
+
+    @Test
+    public void ArrayIndexNotInt() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ArrayIndexNotInt.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void NegationOperandNotBool() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/NegationOperandNotBool.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

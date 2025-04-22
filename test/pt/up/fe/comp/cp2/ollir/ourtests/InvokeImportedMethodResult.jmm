@@ -1,0 +1,19 @@
+import A;
+
+InvokeImportedMethod {
+
+
+.construct InvokeImportedMethod().V {
+    invokespecial(this, "<init>").V;
+}
+
+.method public static main(args.array.String).V {
+   tmp0.A :=.A new(A).A;
+invokespecial(tmp0.A, "<init>").V;
+a.A :=.A tmp0.A;
+
+   invokevirtual(a.A, "foo").V;
+ret.V;
+}
+
+}

@@ -345,4 +345,36 @@ public class OllirTest {
 
         Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
     }
+
+    @Test
+    public void invokeStaticMain() {
+        var translation = getOllirResult("ourtests/InvokeStaticMain.jmm");
+        var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/InvokeStaticMainResult.jmm");
+
+        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+    }
+
+    @Test
+    public void duplicateIf() {
+        var translation = getOllirResult("ourtests/DuplicateIf.jmm");
+        var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/DuplicateIfResult.jmm");
+
+        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+    }
+
+    @Test
+    public void invokeImportedMethod() {
+        var translation = getOllirResult("ourtests/InvokeImportedMethod.jmm");
+        var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/InvokeImportedMethodResult.jmm");
+
+        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+    }
+
+    @Test
+    public void invokeImportedStaticMethod() {
+        var translation = getOllirResult("ourtests/InvokeImportedStaticMethod.jmm");
+        var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/InvokeImportedStaticMethodResult.jmm");
+
+        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+    }
 }
