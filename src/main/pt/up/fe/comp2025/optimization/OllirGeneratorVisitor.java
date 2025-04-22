@@ -93,6 +93,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         return code.toString();
     }
 
+    //TODO::Por as labels como global variables
     private String visitIFStmt(JmmNode node, Void unused) {
         StringBuilder code = new StringBuilder();
         int ifCounter = node.getDescendants(IF_STMT).size();
@@ -308,7 +309,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         var left = node.getChild(0);
         Type thisType = types.getExprType(left);
         String typeString = ollirTypes.toOllirType(thisType);
-        var varCode = left.get("name") + "[" + node.getChild(1).get("value") + ".i32].i32";
+
+        var index = exprVisitor.visit(node.getChild(1));
+        code.append(index.getComputation());
+
+        var varCode = left.get("name") + "[" + index.getCode() + "].i32";
 
 
         code.append(varCode);

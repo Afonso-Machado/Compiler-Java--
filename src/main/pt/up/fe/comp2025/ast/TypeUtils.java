@@ -66,7 +66,9 @@ public class TypeUtils {
             case "NewArray", "ArrayLiteral":
                 return new Type("int", true);
             case "MethodCall":
-                return table.getReturnType(expr.get("call"));
+                var returnType = table.getReturnType(expr.get("call"));
+                if(returnType != null) return returnType;
+                else return new Type("unknown", false);
             case "Not", "BooleanLiteral":
                 return new Type("boolean", false);
             case "VarRefExpr":
