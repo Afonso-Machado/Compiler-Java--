@@ -30,6 +30,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
         return List.of(new CheckMain(),
                        new DuplicatedImport(),
                        new DuplicatedVarsAndMethods(),
+                       new UselessExpr(),
                        new UndeclaredVariable(),
                        new UndeclaredMethod(),
                        new VoidInMain(),

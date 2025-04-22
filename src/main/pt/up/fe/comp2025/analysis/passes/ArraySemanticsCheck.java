@@ -110,6 +110,10 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
         Type indexType = typeUtils.getExprType(index);
         Type valueType = typeUtils.getExprType(value);
 
+        System.out.println(valueType);
+        System.out.println(indexType);
+        System.out.println(arrayType);
+
         if (!Kind.check(array, Kind.VAR_REF_EXPR)) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
@@ -133,17 +137,18 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
             );
         }
 
-        if (!arrayType.isArray()) {
+        //check if index is integer or unknown
+        if (!indexType.equals(new Type("int", false))) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     arrayAssign.getLine(),
                     arrayAssign.getColumn(),
-                    "Assignment target must be an array.",
+                    "Index of an array access must be of type int.",
                     null)
             );
         }
 
-        if (!valueType.equals(new Type("int", false))) {
+        if (!valueType.equals(new Type("int", false)) && !valueType.equals(new Type("unknown", false))) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     arrayAssign.getLine(),

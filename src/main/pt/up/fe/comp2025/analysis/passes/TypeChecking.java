@@ -26,6 +26,7 @@ public class TypeChecking extends AnalysisVisitor {
         addVisit(Kind.WHILE_STMT, this::visitWhileStmt);
         addVisit(Kind.RETURN_STMT, this::visitReturnStmt);
         addVisit(Kind.BINARY_EXPR, this::visitBinaryExpr);
+        addVisit(Kind.NOT, this::visitNotExpr);
         addVisit(Kind.METHOD_CALL, this::visitMethodCall);
     }
 
@@ -280,6 +281,21 @@ public class TypeChecking extends AnalysisVisitor {
                     null)
             );
         }
+    }
+
+    private Void visitNotExpr(JmmNode NotExpr, SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
+        Type conditionType = typeUtils.getExprType(NotExpr.getChild(0));
+        if (!conditionType.getName().equals("boolean")) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    NotExpr.getLine(),
+                    NotExpr.getColumn(),
+                    "The Not condition must have a child of type boolean.",
+                    null)
+            );
+        }
+        return null;
     }
 
     private void checkOperandTypes(JmmNode expr, Type leftType, Type rightType, String expectedType, String operator) {

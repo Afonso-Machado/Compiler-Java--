@@ -46,6 +46,17 @@ public class ReturnPresence extends AnalysisVisitor {
                     null)
             );
         }
+
+        //third check if there is more than one return statment
+        if(method.getDescendants(Kind.RETURN_STMT).size() > 1){
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    method.getLine(),
+                    method.getColumn(),
+                    String.format("There is more than one return statement"),
+                    null)
+            );
+        }
         return null;
     }
 }
