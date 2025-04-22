@@ -34,13 +34,18 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private final String L_BRACKET = " {\n";
     private final String R_BRACKET = "}\n";
 
-
     private final SymbolTable table;
 
     private final TypeUtils types;
     private final OptUtils ollirTypes;
 
     private final OllirExprGeneratorVisitor exprVisitor;
+
+    // Variables used to ensure unique labels
+    private int thenLabelCount = 0;
+    private int whileLabelCount = 0;
+    private int endIfLabelCount = 0;
+
 
     public OllirGeneratorVisitor(SymbolTable table) {
         this.table = table;
@@ -54,99 +59,357 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     protected void buildVisitor() {
 
         addVisit(PROGRAM, this::visitProgram);
+        addVisit(IMPORT_DECL, this::visitImportDecl);
         addVisit(CLASS_DECL, this::visitClass);
+        addVisit(VAR_DECL, this::visitVarDecl);
         addVisit(METHOD_DECL, this::visitMethodDecl);
         addVisit(PARAM, this::visitParam);
-        addVisit(RETURN_STMT, this::visitReturn);
-        addVisit(ASSIGN_STMT, this::visitAssignStmt);
-        addVisit(VAR_DECL, this::visitVarDecl);
-        addVisit(IMPORT_DECL, this::visitImportDecl);
-        addVisit(EXPR_STMT, this::visitExprStmt);
-        addVisit(METHOD_CALL, this::visitMethodCall);
-        addVisit(ARRAY_ASSIGN_STMT,this::visitArrayAssignStmt);
+        addVisit(SCOPE_STMT, this::visitScopeStmt);
         addVisit(IF_STMT, this::visitIFStmt);
         addVisit(WHILE_STMT, this::visitWhileStmt);
+        addVisit(EXPR_STMT, this::visitExprStmt);
+        addVisit(ARRAY_ASSIGN_STMT,this::visitArrayAssignStmt);
+        addVisit(ASSIGN_STMT, this::visitAssignStmt);
+        addVisit(RETURN_STMT, this::visitReturn);
 
-
-//        setDefaultVisit(this::defaultVisit);
+        setDefaultVisit(this::defaultVisit);
     }
 
-    //TODO: Ordem de passagem do if e do while não esta correta temp estao errados e os counter tambem
-    private String visitWhileStmt(JmmNode node, Void unused){
+    private String visitProgram(JmmNode node, Void unused) {
+
         StringBuilder code = new StringBuilder();
-        int WhileCounter = node.getDescendants(WHILE_STMT).size();;
-        int conditionCounter = node.getDescendants(IF_STMT).size() + WhileCounter;
-        code.append(" while" + WhileCounter + ":\n");
-        var condition = exprVisitor.visit(node.getChild(0));
-        code.append(condition.getComputation());
 
-        code.append("if (!.bool " + condition.getCode() + ')' +
-                " goto endif" + conditionCounter + END_STMT);
-
-        var WhileCode = node.getChild(1).getChildren().stream()
+        node.getChildren().stream()
                 .map(this::visit)
-                .collect(Collectors.joining());
-        code.append(WhileCode); //append ollir of the else
-        code.append('\n');
-        code.append("goto while" + WhileCounter + END_STMT);
-        code.append("endif" + conditionCounter + ":\n");
+                .forEach(code::append);
+
         return code.toString();
     }
 
-    //TODO::Por as labels como global variables
-    private String visitIFStmt(JmmNode node, Void unused) {
-        StringBuilder code = new StringBuilder();
-        int ifCounter = node.getDescendants(IF_STMT).size();
-        int conditionCounter = node.getDescendants(IF_STMT).size() + node.getDescendants(WHILE_STMT).size();
+    private String visitImportDecl(JmmNode node, Void unused){
 
-        var condition = exprVisitor.visit(node.getChild(0));
-        code.append(condition.getComputation());
-        code.append("if (");
-        code.append(condition.getCode());
-        code.append(") goto ");
-        code.append("then" + ifCounter);
+        StringBuilder code = new StringBuilder();
+
+        code.append(IMPORT);
+        code.append(SPACE);
+
+        String packageString = node.get("packageName");
+
+        // Remove [ ] and spaces from package string and split them
+        String[] parts = packageString.replaceAll("[\\[\\] ]", "").split(",");
+
+        // Join the parts using a dot
+        String importName = String.join(".", parts);
+
+        code.append(importName);
         code.append(END_STMT);
 
-        var ElseCode = node.getChild(2).getChildren().stream()
-                .map(this::visit)
-                .collect(Collectors.joining());
+        return code.toString();
+    }
 
-        code.append(ElseCode); //append ollir of the else
-        code.append("goto endif" + conditionCounter + END_STMT);
-        code.append("then" + ifCounter + ":\n");
-        var IFCode = node.getChild(1).getChildren().stream()
-                .map(this::visit)
-                .collect(Collectors.joining());
-        code.append(IFCode); //append ollir of the else
-        code.append("endif" + conditionCounter + ":\n");
+    private String visitClass(JmmNode node, Void unused) {
+
+        StringBuilder code = new StringBuilder();
+
+        code.append(NL);
+        code.append(table.getClassName());
+
+        if(node.hasAttribute("superName")){
+            code.append(SPACE);
+            code.append(EXTENDS);
+            code.append(SPACE);
+            code.append(node.get("superName"));
+            code.append(SPACE);
+        }
+
+        code.append(L_BRACKET);
+        code.append(NL);
+
+        for (var field : node.getChildren(VAR_DECL)){
+            var result = visit(field);
+            code.append(result);
+        }
+
+        code.append(NL);
+        code.append(buildConstructor());
+        code.append(NL);
+
+        for (var child : node.getChildren(METHOD_DECL)) {
+            var result = visit(child);
+            code.append(result);
+        }
+
+        code.append(R_BRACKET);
 
         return code.toString();
     }
 
-    //Ver melhor esta
-    private String visitExprStmt(JmmNode node, Void unused){ //assuming it's a method call
+    private String buildConstructor() {
 
-            StringBuilder code = new StringBuilder();
+        return """
+                .construct %s().V {
+                    invokespecial(this, "<init>").V;
+                }
+                """.formatted(table.getClassName());
+    }
 
-            code.append(visit(node.getChild(0)));
-            JmmNode className = node.getChild(0).getChild(0); //nome da classe que chama o metodo pode ser THIS
-            Type typeOfClass = types.getExprType(className);
+    private String visitVarDecl(JmmNode node, Void unused){
 
-            //caso de o metood ser importado
-            if (!className.getKind().equals("This") && table.getImports().contains(typeOfClass.getName())) { //when method is from an imported class
-                code.append(".V");
-                code.append(END_STMT);
-            } else { //when method is local ou seja from the current class using this.
+        StringBuilder code = new StringBuilder();
 
-                Type returnType = table.getReturnType(node.getChild(0).get("call"));
-                code.append(ollirTypes.toOllirType(returnType));
-                code.append(END_STMT);
+        // Get every field variable
+        List<String> field_names = table.getFields().stream()
+                .map(Symbol::getName).toList();
 
-            }
+        if(field_names.contains(node.get("name"))){
+            code.append(FIELD);
+            code.append(SPACE);
+            code.append(PUBLIC);
+            code.append(SPACE);
+
+            String typeString = ollirTypes.toOllirType(node.getChild(0));
+
+            code.append(node.get("name"));
+            code.append(typeString);
+            code.append(END_STMT);
+        }
+
         return code.toString();
     }
+
+    private String visitMethodDecl(JmmNode node, Void unused) {
+
+        StringBuilder code = new StringBuilder(".method ");
+
+        // Method qualifiers
+        if (node.getBoolean("isPublic", false))
+            code.append("public ");
+
+        if (node.getBoolean("isStatic",false))
+            code.append("static ");
+
+        // Method name
+        code.append(node.get("name"));
+
+        // Method params
+        String paramsCode = node.getChildren(PARAM).stream()
+                .map(this::visit)
+                .collect(Collectors.joining(", "));
+
+        code.append("(");
+        code.append(paramsCode);
+        code.append(")");
+
+        // Method Type
+        var retType = ollirTypes.toOllirType(node.getChild(0));
+        code.append(retType);
+        code.append(L_BRACKET);
+
+        // Method Statements
+        var stmtsCode = node.getChildren(STMT).stream()
+                .map(this::visit)
+                .collect(Collectors.joining("\n   ", "   ", ""));
+
+        code.append(stmtsCode);
+
+        // Add a return void statement for methods that return void
+        Type returnType = TypeUtils.convertType(node.getChild(0));
+        if(returnType.getName().equals("void")) {
+            code.append("ret.V");
+            code.append(END_STMT);
+        }
+
+        code.append(R_BRACKET);
+        code.append(NL);
+
+        return code.toString();
+    }
+
+    private String visitParam(JmmNode node, Void unused) {
+
+        StringBuilder code = new StringBuilder(node.get("name"));
+
+        var typeCode = ollirTypes.toOllirType(node.getChild(0));
+
+        code.append(typeCode);
+
+        return code.toString();
+    }
+
+    private String visitScopeStmt(JmmNode node, Void unused) {
+
+        return node.getChildren(STMT).stream()
+                .map(this::visit)
+                .collect(Collectors.joining("\n   ", "   ", ""));
+    }
+
+    private String visitIFStmt(JmmNode node, Void unused) {
+
+        StringBuilder code = new StringBuilder();
+
+        // Evaluating Condition
+        var condition = exprVisitor.visit(node.getObject("cond", JmmNode.class));
+
+        // Evaluating Then Code
+        JmmNode thenNode = node.getObject("then", JmmNode.class);
+
+        String thenCode = visit(thenNode);
+
+        // Evaluating Else Code
+        JmmNode elseNode = node.getObject("elseStmt", JmmNode.class);
+
+        String elseCode = visit(elseNode);
+
+        // If Code
+        code.append(condition.getComputation());
+        code.append("if (").append(condition.getCode()).append(") goto ").append("then").append(thenLabelCount);
+        code.append(END_STMT);
+
+        // Else Code
+        code.append(elseCode);
+        code.append("goto endif").append(endIfLabelCount);
+        code.append(END_STMT);
+
+        // Then Code
+        code.append("then").append(thenLabelCount).append(":\n");
+        code.append(thenCode);
+        code.append("endif").append(endIfLabelCount).append(":\n");
+
+        // Advance Label Counters
+        thenLabelCount += 1;
+        endIfLabelCount += 1;
+
+        return code.toString();
+    }
+
+    private String visitWhileStmt(JmmNode node, Void unused){
+
+        StringBuilder code = new StringBuilder();
+
+        // Evaluating Condition
+        var condition = exprVisitor.visit(node.getObject("cond", JmmNode.class));
+
+        // Evaluating Body Code
+        JmmNode bodyNode = node.getObject("body", JmmNode.class);
+
+        String bodyCode = visit(bodyNode);
+
+        // Condition Code
+        code.append(" while").append(whileLabelCount).append(":\n");
+        code.append(condition.getComputation());
+        code.append("if (!.bool ").append(condition.getCode()).append(')').append(" goto endif").append(endIfLabelCount);
+        code.append(END_STMT);
+
+        // Body Code
+        code.append(bodyCode).append('\n');
+        code.append("goto while").append(whileLabelCount).append(END_STMT);
+        code.append("endif").append(endIfLabelCount).append(":\n");
+
+        // Advance Label Counters
+        whileLabelCount += 1;
+        endIfLabelCount += 1;
+
+        return code.toString();
+    }
+
+    private String visitExprStmt(JmmNode node, Void unused){
+
+        return exprVisitor.visit(node.getChild(0)).getComputation();
+    }
+
+    private String visitArrayAssignStmt(JmmNode node, Void unused) {
+
+        StringBuilder code = new StringBuilder();
+
+        // Compute index expression
+        OllirExprResult index = exprVisitor.visit(node.getChild(1));
+        code.append(index.getComputation());
+
+        // Compute Right Hand Side expression
+        OllirExprResult rhs = exprVisitor.visit(node.getChild(2));
+        code.append(rhs.getComputation());
+
+        // Compute Array Assignment
+        code.append(node.getChild(0).get("name")).append("[").append(index.getCode()).append("].i32");
+
+        code.append(SPACE);
+        code.append(ASSIGN);
+        code.append(".i32");
+        code.append(SPACE);
+
+        code.append(rhs.getCode());
+        code.append(END_STMT);
+
+        return code.toString();
+    }
+
+    private String visitAssignStmt(JmmNode node, Void unused) {
+        // TODO: FIELDS BEHAVE DIFFERENTLY
+        StringBuilder code = new StringBuilder();
+
+        // Compute Right Hand Side expression
+        OllirExprResult rhs = exprVisitor.visit(node.getChild(1));
+        code.append(rhs.getComputation());
+
+        // Compute var ref and its type
+        String typeString = ollirTypes.toOllirType(types.getExprType(node.getChild(0)));
+
+        code.append(node.getChild(0).get("name"));
+        code.append(typeString);
+
+        code.append(SPACE);
+        code.append(ASSIGN);
+        code.append(typeString);
+        code.append(SPACE);
+
+        code.append(rhs.getCode());
+        code.append(END_STMT);
+
+        return code.toString();
+    }
+
+    private String visitReturn(JmmNode node, Void unused) {
+
+        StringBuilder code = new StringBuilder();
+
+        // Get return type
+        Type retType = types.getExprType(node.getChild(0));
+
+        // Compute expression
+        OllirExprResult expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
+        code.append(expr.getComputation());
+
+        // Compute Return statement
+        code.append("ret");
+        code.append(ollirTypes.toOllirType(retType));
+
+        code.append(SPACE);
+        code.append(expr.getCode());
+        code.append(END_STMT);
+
+        return code.toString();
+    }
+
+    /**
+     * Default visitor. Visits every child node and return an empty string.
+     *
+     * @param node
+     * @param unused
+     * @return
+     */
+    private String defaultVisit(JmmNode node, Void unused) {
+
+        for (var child : node.getChildren()) {
+            visit(child);
+        }
+
+        return "";
+    }
+
+    /// THE FORBIDDEN ZONE
+
     //e esta
-    private String visitMethodCall(JmmNode node, Void unused){
+    /*private String visitMethodCall(JmmNode node, Void unused){
         StringBuilder code = new StringBuilder();
 
         JmmNode className = node.getChild(0);
@@ -184,286 +447,5 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         //method of the superclass, constructors and private methods -- invokeSpecial
         //invokespecial(c1.myClass,"<init>").V;  // myClass c1 = new myClass(3);
         return code.toString();
-    }
-    private String visitImportDecl(JmmNode node, Void unused){
-        StringBuilder code = new StringBuilder();
-        String packageString = node.get("packageName");
-        List<String> packages = new ArrayList<>();
-        for (String part : (packageString.substring(1, packageString.length() - 1)).split(",")) {
-            packages.add(part.trim());
-        }
-
-        code.append(IMPORT);
-        code.append(SPACE);
-        int size = packages.size();
-
-        for(String path : packages){
-            size -= 1;
-            code.append(path);
-            if(size > 0) code.append(".");
-        }
-        code.append(END_STMT);
-        return code.toString();
-    }
-
-    private String visitVarDecl(JmmNode node, Void unused){
-        StringBuilder code = new StringBuilder();
-        List<String> field_names = table.getFields().stream()
-                .filter(field -> field.getName().equals(node.get("name")))
-                .map(Symbol::getName)
-                .toList();
-        if(field_names.contains(node.get("name"))){
-            code.append(FIELD);
-            code.append(SPACE);
-            code.append(PUBLIC);
-            code.append(SPACE);
-            Type thisType = types.convertType(node.getChild(0));
-            String typeString = ollirTypes.toOllirType(thisType);
-            var varCode = node.get("name") + typeString;
-            code.append(varCode);
-            code.append(END_STMT);
-
-        }
-        return code.toString();
-    }
-
-    private String visitAssignStmt(JmmNode node, Void unused) {
-
-        var rhs = exprVisitor.visit(node.getChild(1));
-        StringBuilder code = new StringBuilder();
-
-        // code to compute the children
-        code.append(rhs.getComputation()); //temp1
-        //check if it is new class
-        //invokespecial(tmp1.C, "<init>").V;
-        if(node.getChild(1).getKind().equals("NewClass")){
-            code.append(INVOKE_SPECIAL);
-            code.append('(' + rhs.getCode() + ", " + '"' + "<init>" + '"' + ").V");
-            code.append(END_STMT);
-        }
-
-        // code to compute self
-        // statement has type of lhs
-        var left = node.getChild(0);
-        Type thisType = types.getExprType(left);
-        String typeString = ollirTypes.toOllirType(thisType);
-        var varCode = left.get("name") + typeString;
-
-
-        code.append(varCode);
-        code.append(SPACE);
-
-        code.append(ASSIGN);
-        code.append(typeString);
-        code.append(SPACE);
-
-        code.append(rhs.getCode());
-
-        code.append(END_STMT);
-
-        return code.toString();
-    }
-
-
-    private String visitReturn(JmmNode node, Void unused) {
-
-        Type retType = types.getExprType(node.getChild(0));
-
-
-        StringBuilder code = new StringBuilder();
-
-        var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
-
-
-        code.append(expr.getComputation());
-        code.append("ret");
-        code.append(ollirTypes.toOllirType(retType));
-        code.append(SPACE);
-
-        code.append(expr.getCode());
-
-        code.append(END_STMT);
-
-        return code.toString();
-    }
-
-    private String visitArrayAssignStmt(JmmNode node, Void unused) {
-
-        var rhs = exprVisitor.visit(node.getChild(2));
-
-        StringBuilder code = new StringBuilder();
-
-        // code to compute the children
-        code.append(rhs.getComputation()); //temp1
-
-        //check if it is new class
-        //invokespecial(tmp1.C, "<init>").V;
-        if(node.getChild(1).getKind().equals("NewClass")){
-            code.append(INVOKE_SPECIAL);
-            code.append('(' + rhs.getCode() + ", " + '"' + "<init>" + '"' + ").V");
-            code.append(END_STMT);
-        }
-
-        // code to compute self
-        // statement has type of lhs
-        var left = node.getChild(0);
-        Type thisType = types.getExprType(left);
-        String typeString = ollirTypes.toOllirType(thisType);
-
-        var index = exprVisitor.visit(node.getChild(1));
-        code.append(index.getComputation());
-
-        var varCode = left.get("name") + "[" + index.getCode() + "].i32";
-
-
-        code.append(varCode);
-        code.append(SPACE);
-
-        code.append(ASSIGN);
-        code.append(".i32");
-        code.append(SPACE);
-
-        code.append(rhs.getCode());
-
-        code.append(END_STMT);
-
-        return code.toString();
-    }
-
-
-    private String visitParam(JmmNode node, Void unused) {
-
-        var typeCode = ollirTypes.toOllirType(node.getChild(0));
-        var id = node.get("name");
-
-        String code = id + typeCode;
-
-        return code;
-    }
-
-
-    private String visitMethodDecl(JmmNode node, Void unused) {
-
-        StringBuilder code = new StringBuilder(".method ");
-
-        boolean isPublic = node.getBoolean("isPublic", false);
-
-        if (isPublic) {
-            code.append("public ");
-        }
-        boolean isStatic = node.getBoolean("isStatic",false);
-        if (isStatic){
-            code.append("static ");
-        }
-        // name
-        var name = node.get("name");
-        code.append(name);
-
-        // params
-        var paramsCode = "";
-        int counter = node.getChildren(PARAM).size();
-        for(JmmNode param : node.getChildren(PARAM)){
-            counter -= 1;
-            paramsCode += visit(param);
-            if(counter > 0) paramsCode += ", ";
-        }
-        code.append("(" + paramsCode + ")");
-
-        // type
-        // TODO: Hardcoded for int, needs to be expanded
-        var retType = ollirTypes.toOllirType(node.getChild(0));
-        code.append(retType);
-        code.append(L_BRACKET);
-
-
-        // rest of its children stmts
-        var stmtsCode = node.getChildren(STMT).stream()
-                .map(this::visit)
-                .collect(Collectors.joining("\n   ", "   ", ""));
-
-        code.append(stmtsCode);
-        Type returnType = TypeUtils.convertType(node.getChild(0));
-        if(returnType.getName().equals("void")) {
-            code.append("ret.V");
-            code.append(END_STMT);
-        }
-        code.append(R_BRACKET);
-        code.append(NL);
-
-        return code.toString();
-    }
-
-
-    private String visitClass(JmmNode node, Void unused) {
-
-        StringBuilder code = new StringBuilder();
-
-        code.append(NL);
-        code.append(table.getClassName());
-
-        if(node.hasAttribute("superName")){
-            code.append(SPACE);
-            code.append(EXTENDS);
-            code.append(SPACE);
-            code.append(node.get("superName"));
-            code.append(SPACE);
-        }
-        code.append(L_BRACKET);
-        code.append(NL);
-
-        for (var field : node.getChildren(VAR_DECL)){
-            var result = visit(field);
-            code.append(result);
-        }
-
-        code.append(NL);
-        code.append(buildConstructor());
-        code.append(NL);
-
-        for (var child : node.getChildren(METHOD_DECL)) {
-            var result = visit(child);
-            code.append(result);
-        }
-
-        code.append(R_BRACKET);
-
-        return code.toString();
-    }
-
-    private String buildConstructor() {
-
-        return """
-                .construct %s().V {
-                    invokespecial(this, "<init>").V;
-                }
-                """.formatted(table.getClassName());
-    }
-
-
-    private String visitProgram(JmmNode node, Void unused) {
-
-        StringBuilder code = new StringBuilder();
-
-        node.getChildren().stream()
-                .map(this::visit)
-                .forEach(code::append);
-
-        return code.toString();
-    }
-
-    /**
-     * Default visitor. Visits every child node and return an empty string.
-     *
-     * @param node
-     * @param unused
-     * @return
-     */
-    private String defaultVisit(JmmNode node, Void unused) {
-
-        for (var child : node.getChildren()) {
-            visit(child);
-        }
-
-        return "";
-    }
+    }*/
 }
