@@ -238,9 +238,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private String visitScopeStmt(JmmNode node, Void unused) {
 
-        return node.getChildren(STMT).stream()
-                .map(this::visit)
-                .collect(Collectors.joining("\n   ", "   ", ""));
+        return String.join("", node.getChildren(STMT).stream().map(this::visit).toList());
     }
 
     private String visitIFStmt(JmmNode node, Void unused) {
