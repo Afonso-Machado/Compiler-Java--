@@ -1,0 +1,23 @@
+import A;
+class B {
+
+    public int foo() {
+        int a;
+        A b;
+
+        a = this.fee().foo();
+
+        a = this.foo();
+
+        a = A.fee();
+
+        a = b.fee();
+
+        return 1;
+    }
+
+    public A fee() {
+        A a;
+        return a;
+    }
+}

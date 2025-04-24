@@ -5,11 +5,8 @@ import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
-import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,11 +21,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private static final String ASSIGN = ":=";
     private static final String FIELD = ".field";
     private static final String PUBLIC = "public";
-    private static final String INVOKE_STATIC = "invokestatic";
-    private static final String INVOKE_VIRTUAL = "invokevirtual";
-    private static final String INVOKE_SPECIAL = "invokespecial";
     private static final String EXTENDS = "extends";
     private static final String IMPORT = "import";
+    private static final String PUTFIELD = "putfield";
     private final String END_STMT = ";\n";
     private final String NL = "\n";
     private final String L_BRACKET = " {\n";
@@ -342,25 +337,37 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitAssignStmt(JmmNode node, Void unused) {
-        // TODO: FIELDS BEHAVE DIFFERENTLY
+
         StringBuilder code = new StringBuilder();
+
+        // Get every field variable
+        List<String> field_names = table.getFields().stream()
+                .map(Symbol::getName).toList();
 
         // Compute Right Hand Side expression
         OllirExprResult rhs = exprVisitor.visit(node.getChild(1));
         code.append(rhs.getComputation());
 
-        // Compute var ref and its type
         String typeString = ollirTypes.toOllirType(types.getExprType(node.getChild(0)));
 
-        code.append(node.getChild(0).get("name"));
-        code.append(typeString);
+        // Check if var ref expression is a field or not
+        if(field_names.contains(node.getChild(0).get("name"))) {
+            code.append(PUTFIELD);
+            code.append("(this, ").append(node.getChild(0).get("name")).append(typeString).append(", ");
+            code.append(rhs.getCode()).append(").V");
+        } else{
+            // Compute var ref and its type
+            code.append(node.getChild(0).get("name"));
+            code.append(typeString);
 
-        code.append(SPACE);
-        code.append(ASSIGN);
-        code.append(typeString);
-        code.append(SPACE);
+            code.append(SPACE);
+            code.append(ASSIGN);
+            code.append(typeString);
+            code.append(SPACE);
 
-        code.append(rhs.getCode());
+            code.append(rhs.getCode());
+        }
+
         code.append(END_STMT);
 
         return code.toString();
@@ -403,47 +410,4 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return "";
     }
-
-    /// THE FORBIDDEN ZONE
-
-    //e esta
-    /*private String visitMethodCall(JmmNode node, Void unused){
-        StringBuilder code = new StringBuilder();
-
-        JmmNode className = node.getChild(0);
-        String caller;
-        Type typeOfClass = types.getExprType(className);
-
-        //name of the thing that is calling can be this or not
-        if(className.getKind().equals("This")) caller = "this";
-        else caller = className.get("name");
-
-
-        var paramsCode = "";
-        int counter = node.getChildren().size() - 1;
-        if(counter > 0) paramsCode += ", ";
-        for(int i = 1; i < node.getChildren().size(); i++){
-            counter -= 1;
-            var param = exprVisitor.visit(node.getChild(i));
-            code.append(param.getComputation());
-            paramsCode += param.getCode();
-            if(counter > 0) paramsCode += ", ";
-        }
-
-        //if imported and methods of the class not the object -- invokeStatic
-        //method must be imported
-        if(table.getImports().contains(typeOfClass.getName())){
-            code.append(INVOKE_STATIC);
-            paramsCode = caller + ", " + '"' + node.get("call") + '"' + paramsCode;
-        }
-        //invokevirtual(c1.myClass, "put", 2.i32).V;  // c1.put(2);
-        else{ //Method declared on the class -- invokeVirtual
-            code.append(INVOKE_VIRTUAL);
-            paramsCode = caller + '.' + typeOfClass.getName() + ", " + '"' + node.get("call") + '"' + paramsCode;
-        }
-        code.append("(" + paramsCode + ")");
-        //method of the superclass, constructors and private methods -- invokeSpecial
-        //invokespecial(c1.myClass,"<init>").V;  // myClass c1 = new myClass(3);
-        return code.toString();
-    }*/
 }

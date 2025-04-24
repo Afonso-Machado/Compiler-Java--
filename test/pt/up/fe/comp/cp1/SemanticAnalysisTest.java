@@ -436,4 +436,11 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/NegationOperandNotBool.jmm"));
         TestUtils.mustFail(result);
     }
+
+    @Test
+    public void ImportedMethod() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ImportedMethod.jmm"));
+        TestUtils.noErrors(result);
+    }
 }

@@ -1,5 +1,7 @@
 package pt.up.fe.comp2025.optimization;
 
+import org.specs.comp.ollir.ClassUnit;
+import org.specs.comp.ollir.OllirErrorException;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.JmmNodeImpl;
@@ -49,10 +51,18 @@ public class JmmOptimizationImpl implements JmmOptimization {
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
         Map<String, String> config = ollirResult.getConfig();
-        if (!CompilerConfig.getOptimize(config)) {
+        if (CompilerConfig.getRegisterAllocation(config) == -1) {
             return ollirResult; // Return the result without optimizations
         }
         //TODO: Do your OLLIR-based optimizations here
+        ollirResult.getOllirClass().buildCFGs();
+        System.out.println(ollirResult.getOllirClass().getChildren());
+        try {
+            ollirResult.getOllirClass().outputCFGs();
+        } catch (OllirErrorException e) {
+            throw new RuntimeException(e);
+        }
+
 
         return ollirResult;
     }

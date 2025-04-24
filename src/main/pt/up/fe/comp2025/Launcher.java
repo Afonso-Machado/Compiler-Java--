@@ -47,22 +47,17 @@ public class Launcher {
 
         TestUtils.noErrors(semanticsResult.getReports());
 
-            // Optimization stage
-            JmmOptimizationImpl ollirGen = new JmmOptimizationImpl();
-            semanticsResult = ollirGen.optimize(semanticsResult);
 
-            System.out.println("Optimized AST:");
-            System.out.println(semanticsResult.getRootNode().toTree());
+        // Optimization stage
+        JmmOptimizationImpl ollirGen = new JmmOptimizationImpl();
+        //semanticsResult = ollirGen.optimize(semanticsResult);
 
-            /*
-            OllirResult ollirResult = ollirGen.toOllir(semanticsResult);
-            ollirResult = ollirGen.optimize(ollirResult);
-            TestUtils.noErrors(ollirResult.getReports());
+        //System.out.println("Optimized AST:");
+        //System.out.println(semanticsResult.getRootNode().toTree());
 
-            // Print OLLIR code
-            System.out.println(ollirResult.getOllirCode());
-            */
-
+        OllirResult ollirResult = ollirGen.toOllir(semanticsResult);
+        ollirResult = ollirGen.optimize(ollirResult);
+        TestUtils.noErrors(ollirResult.getReports());
 
         // Code generation stage
         //JasminBackendImpl jasminGen = new JasminBackendImpl();
