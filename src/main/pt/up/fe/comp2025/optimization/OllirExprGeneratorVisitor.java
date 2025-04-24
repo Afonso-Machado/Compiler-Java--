@@ -312,15 +312,15 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         // Code to compute the binary expression itself
         if (node.get("op").equals("&&")) {
+            // Code to compute left hand side expression
+            OllirExprResult lhs = visit(node.getChild(0));
+            computation.append(lhs.getComputation());
+
             // If the operator is && then use short circuit
             int thenLabel = thenLabelCount;
             thenLabelCount += 1;
             int endIfLabel = endIfLabelCount;
             endIfLabelCount += 1;
-
-            // Code to compute left hand side expression
-            OllirExprResult lhs = visit(node.getChild(0));
-            computation.append(lhs.getComputation());
 
             code = ollirTypes.nextTemp("andTemp") + resOllirType;
 
