@@ -153,7 +153,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private OllirExprResult visitMethodCall(JmmNode node, Void unused){
 
         StringBuilder computation = new StringBuilder();
-        String caller = node.getChild(0).get("name"); //caller may be this so it is different change this
+        String caller = node.getChild(0).hasAttribute("name") ? node.getChild(0).get("name") : "this"; //caller may be this so it is different change this
         String current_method = node.getAncestor(METHOD_DECL).get().get("name");
         // TODO: Support Method Arguments
         List<String> field_names = table.getFields().stream()
@@ -162,6 +162,13 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         List<String> local_names = table.getLocalVariables(current_method).stream()
                 .map(Symbol::getName).toList();
 
+        OllirExprResult callerExpr = visit(node.getChild(0)); //only necessary for invoke virtual
+
+        if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this")) //if it is an object
+        {
+            computation.append(callerExpr.getComputation()); //computation of the caller
+        }
+        //code for parameters
         var paramsCode = "";
         int counter = node.getChildren().size() - 1; //number of parameters
         if(counter > 0) paramsCode += ", ";
@@ -173,20 +180,29 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             if(counter > 0) paramsCode += ", ";
         }
 
-        if(!field_names.contains(caller) && !local_names.contains(caller)) //if it a class and not and object
+
+        Type type = types.getExprType(node);
+        String ollirType = ollirTypes.toOllirType(type); //Type of the method call
+        String code = ollirTypes.nextTemp() + ollirType;
+
+
+        computation.append(code).append(SPACE)
+                .append(ASSIGN).append(ollirType).append(SPACE);
+
+        if(!field_names.contains(caller) && !local_names.contains(caller)) //if it is a class and not an object
         {
             computation.append(INVOKE_STATIC);
-            computation.append('(' + caller + '"' + node.get("call") + '"' + paramsCode + ").V");
+            computation.append('(' + caller + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
         }
         else{
-
-            //invoke_virtual
+            computation.append(INVOKE_VIRTUAL);
+            computation.append('(' + callerExpr.getCode() + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
         }
 
 
         computation.append(END_STMT);
 
-        return new OllirExprResult("", computation);
+        return new OllirExprResult(code, computation);
         /*
         Type resType = types.getExprType(node);
         String resOllirType = ollirTypes.toOllirType(resType);

@@ -1,16 +1,16 @@
-class PropWithLoop {
-    public int foo(){
-	  int a;
-	  int i;
-	  int res;
-	  a = 3;
-	  i = 0;
-	  while (i < a){
-	    i=i+1;
-	  }
-	  res = i*a;
-	  return res;
-	}
-	public static void main(String[] args) {
-	}
+import A;
+class B {
+    int b;
+
+    public int foo() {
+        int c;
+        A a;
+        B b1;
+        b1 = new B();
+
+        c = A.C();
+
+        return 1;
+    }
+
 }
