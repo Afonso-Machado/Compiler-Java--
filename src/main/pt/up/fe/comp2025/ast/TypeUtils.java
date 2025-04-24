@@ -66,8 +66,14 @@ public class TypeUtils {
             case "NewArray", "ArrayLiteral":
                 return new Type("int", true);
             case "MethodCall":
+                JmmNode pari = expr.getParent();
+
                 var returnType = table.getReturnType(expr.get("call"));
+
                 if(returnType != null) return returnType;
+                else if (pari.getKind().equals("AssignStmt")){
+                    return getExprType(pari.getChild(0));
+                }
                 else return new Type("unknown", false);
             case "Not", "BooleanLiteral":
                 return new Type("boolean", false);
