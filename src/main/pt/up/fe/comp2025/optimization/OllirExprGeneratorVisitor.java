@@ -168,28 +168,103 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         {
             computation.append(callerExpr.getComputation()); //computation of the caller
         }
-        //code for parameters
-        var paramsCode = "";
-        int counter = node.getChildren().size() - 1; //number of parameters
-        if(counter > 0) paramsCode += ", ";
-        for(int i = 1; i < node.getChildren().size(); i++){
-            counter -= 1;
-            var param = visit(node.getChild(i));
-            computation.append(param.getComputation());
-            paramsCode += param.getCode();
-            if(counter > 0) paramsCode += ", ";
+
+
+
+        String methodName = node.get("call");
+        boolean isVarargs = false;
+        int varargPosition = -1;
+
+        // check if the method is varargs
+        if (caller.equals("this") || caller.equals(table.getClassName())) {
+            for (String method : table.getMethods()) {
+                if (method.equals(methodName)) {
+                    List<Symbol> parameters = table.getParameters(method);
+                    if (!parameters.isEmpty()) {
+                        Symbol lastParam = parameters.getLast();
+                        isVarargs = Boolean.TRUE.equals(lastParam.getType().getObject("isVarArg"));
+                        varargPosition = parameters.size() - 1;
+                    }
+                    break;
+                }
+            }
         }
 
+
+        //code for parameters
+        var paramsCode = "";
+        // Se for varargs e tiver argumentos suficientes
+        if (isVarargs && node.getNumChildren() > varargPosition + 1) {
+
+
+            // Process params before varargs, since varargs is always last one
+            for (int i = 1; i <= varargPosition; i++) {
+                OllirExprResult param = visit(node.getChild(i));
+                computation.append(param.getComputation());
+
+                if (i == 1) paramsCode += ", ";
+                paramsCode += param.getCode();
+                if (i < varargPosition) paramsCode += ", ";
+            }
+
+            // Creating the array for varargs
+            int varargCount = node.getNumChildren() - varargPosition - 1;
+
+            // get type of first argument to use as array type
+            JmmNode firstVarargArg = node.getChild(varargPosition + 1);
+            Type elementType = types.getExprType(firstVarargArg);
+            String elementTypeStr = ollirTypes.toOllirType(elementType);
+            String arrayType = ".array" + elementTypeStr;
+
+            String arrayTempName = ollirTypes.nextTemp();
+            String arrayTemp = arrayTempName + arrayType;
+
+            computation.append(arrayTemp);
+            computation.append(SPACE);
+            computation.append(ASSIGN).append(arrayType);
+            computation.append(SPACE);
+            computation.append("new(array, ");
+            computation.append(varargCount).append(".i32)").append(arrayType);
+            computation.append(END_STMT);
+
+            // Fill the array witht he varargs
+            for (int i = 0; i < varargCount; i++) {
+                JmmNode argNode = node.getChild(i + varargPosition + 1);
+                OllirExprResult param = visit(argNode);
+                computation.append(param.getComputation());
+                computation.append(arrayTempName).append("[").append(i).append(".i32]");
+                computation.append(elementTypeStr);
+                computation.append(SPACE);
+                computation.append(ASSIGN).append(elementTypeStr);
+                computation.append(SPACE);
+                computation.append(param.getCode());
+                computation.append(END_STMT);
+            }
+
+
+            paramsCode += ", ";
+
+            paramsCode += arrayTemp;
+        } else {
+            int counter = node.getChildren().size() - 1; //number of parameters
+            if (counter > 0) paramsCode += ", ";
+            for (int i = 1; i < node.getChildren().size(); i++) {
+                counter -= 1;
+                var param = visit(node.getChild(i));
+                computation.append(param.getComputation());
+                paramsCode += param.getCode();
+                if (counter > 0) paramsCode += ", ";
+            }
+        }
 
         Type type = types.getExprType(node);
         String ollirType = ollirTypes.toOllirType(type); //Type of the method call
         String code = ollirTypes.nextTemp() + ollirType;
 
-
         computation.append(code).append(SPACE)
                 .append(ASSIGN).append(ollirType).append(SPACE);
 
-        if(!field_names.contains(caller) && !local_names.contains(caller)) //if it is a class and not an object
+        if(!field_names.contains(caller) && !local_names.contains(caller) && !caller.equals("this")) //if it is a class and not an object
         {
             computation.append(INVOKE_STATIC);
             computation.append('(' + caller + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);

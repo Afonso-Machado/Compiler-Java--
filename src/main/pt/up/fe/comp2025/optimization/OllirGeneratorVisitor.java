@@ -183,8 +183,26 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         if (node.getBoolean("isStatic",false))
             code.append("static ");
 
-        // Method name
-        code.append(node.get("name"));
+        boolean isVarArg = false;
+        List<JmmNode> params = node.getChildren(PARAM);
+        if (!params.isEmpty()) {
+            JmmNode lastParam = params.getLast();
+            JmmNode typeNode = lastParam.getObject("typeNode", JmmNode.class);
+            isVarArg = typeNode.getBoolean("isVarArg", false);
+        }
+
+        if (isVarArg) {
+            code.append("varargs ");
+        }
+
+
+        // Method name (aspas se o nome for varargs, senão crasha num teste da semantica)
+        String methodName = node.get("name");
+        if (methodName.equals("varargs")) {
+            code.append("\"").append(methodName).append("\"");
+        } else {
+            code.append(methodName);
+        }
 
         // Method params
         String paramsCode = node.getChildren(PARAM).stream()

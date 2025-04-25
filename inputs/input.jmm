@@ -1,9 +1,12 @@
-import ioPlus;
-class ArrayInit {
+class Varargs {
 
-	public static void main(String[] args) {
-	    int[] a;
-        a = new int[5];
-        ioPlus.printResult(a.length);
-	}
+    public int foo() {
+        int a;
+        a = this.varargs(10, 20, 30);
+        return a;
+    }
+
+    public int varargs(int b,int... a) {
+        return a[0];
+    }
 }
