@@ -192,6 +192,12 @@ public class TypeChecking extends AnalysisVisitor {
             if (isClassReference(caller, table)) {
                 return null; // Assume method type
             }
+
+            // If the caller is an object and its type is imported
+            Type callerType = typeUtils.getExprType(caller);
+            if (table.getImports().contains(callerType.getName())) {
+                return null; // we assume its compatible with the expected type
+            }
         }
         Type actualType = typeUtils.getExprType(expr);
         if (!isAssignable(expectedType, actualType, table)) {

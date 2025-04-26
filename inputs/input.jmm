@@ -1,14 +1,23 @@
 import A;
 class B {
-    int b;
 
     public int foo() {
-        int c;
-        A a;
+        int a;
+        A b;
 
-        c = a.C();
+        a = this.fee().foo();
+
+        a = this.foo();
+
+        a = A.fee();
+
+        a = b.fee();
 
         return 1;
     }
 
+    public A fee() {
+        A a;
+        return a;
+    }
 }
