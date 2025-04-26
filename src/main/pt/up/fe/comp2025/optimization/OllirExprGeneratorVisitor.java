@@ -251,16 +251,21 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             for (int i = 1; i < node.getChildren().size(); i++) {
                 counter -= 1;
                 var param = visit(node.getChild(i));
-                System.out.println(param.getCode());
                 computation.append(param.getComputation());
                 paramsCode += param.getCode();
                 if (counter > 0) paramsCode += ", ";
             }
         }
 
-        Type type = types.getExprType(node);
+        Type type;
+        JmmNode parent = node.getParent();
+        if(parent.getKind().equals("AssignStmt") && parent.getChild(1) == node){
+            type = types.getExprType(parent.getChild(0)); // for assigns, get the type of the lhs, all the necessary checks regarding the return types were already done on semantic analysis
+        } else {
+            type = types.getExprType(node);
+        }
+
         String ollirType = ollirTypes.toOllirType(type); //Type of the method call
-        System.out.println(ollirType);
         String code = ollirTypes.nextTemp() + ollirType;
 
         boolean isStandaloneCall = node.getParent().getKind().equals("ExprStmt");

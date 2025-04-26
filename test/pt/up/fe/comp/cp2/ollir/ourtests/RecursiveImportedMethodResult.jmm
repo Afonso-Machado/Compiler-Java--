@@ -1,0 +1,37 @@
+import io;
+
+Fac {
+
+
+
+
+.construct Fac().V {
+    invokespecial(this, "<init>").V;
+}
+
+.method public compFac(num.i32).i32 {
+   tmp0.bool :=.bool num.i32 <.bool 1.i32;
+if (tmp0.bool) goto then0;
+tmp1.i32 :=.i32 num.i32 -.i32 1.i32;
+tmp2.i32 :=.i32 invokevirtual(this.Fac, "compFac", tmp1.i32).i32;
+tmp3.i32 :=.i32 num.i32 *.i32 tmp2.i32;
+num_aux.i32 :=.i32 tmp3.i32;
+
+goto endif0;
+then0:
+num_aux.i32 :=.i32 1.i32;
+
+endif0:
+
+   ret.i32 num_aux.i32;
+}
+
+.method public static main(args.array.String).V {
+   tmp4.Fac :=.Fac new(Fac).Fac;
+invokespecial(tmp4.Fac, "<init>").V;
+tmp5.i32 :=.i32 invokevirtual(tmp4.Fac, "compFac", 10.i32).i32;
+
+invokestatic(io, "println", tmp5.i32).V;
+ret.V;}
+
+}

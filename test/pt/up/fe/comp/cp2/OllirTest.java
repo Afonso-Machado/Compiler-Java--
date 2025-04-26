@@ -343,7 +343,7 @@ public class OllirTest {
         var translation = getOllirResult("ourtests/classWithScopeStmt.jmm");
         var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/classWithScopeStmtResult.jmm");
 
-        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+        Assert.assertEquals("Expected strings to match", normalizeOllirCode(expected), normalizeOllirCode(translation.getOllirCode()));
     }
 
     @Test
@@ -351,7 +351,7 @@ public class OllirTest {
         var translation = getOllirResult("ourtests/InvokeStaticMain.jmm");
         var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/InvokeStaticMainResult.jmm");
 
-        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+        Assert.assertEquals("Expected strings to match", normalizeOllirCode(expected), normalizeOllirCode(translation.getOllirCode()));
     }
 
     @Test
@@ -359,7 +359,7 @@ public class OllirTest {
         var translation = getOllirResult("ourtests/DuplicateIf.jmm");
         var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/DuplicateIfResult.jmm");
 
-        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+        Assert.assertEquals("Expected strings to match", normalizeOllirCode(expected), normalizeOllirCode(translation.getOllirCode()));
     }
 
     @Test
@@ -367,7 +367,7 @@ public class OllirTest {
         var translation = getOllirResult("ourtests/InvokeImportedMethod.jmm");
         var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/InvokeImportedMethodResult.jmm");
 
-        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+        Assert.assertEquals("Expected strings to match", normalizeOllirCode(expected), normalizeOllirCode(translation.getOllirCode()));
     }
 
     @Test
@@ -375,6 +375,43 @@ public class OllirTest {
         var translation = getOllirResult("ourtests/InvokeImportedStaticMethod.jmm");
         var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/InvokeImportedStaticMethodResult.jmm");
 
-        Assert.assertEquals("Expected strings to match", expected, translation.getOllirCode());
+        Assert.assertEquals("Expected strings to match", normalizeOllirCode(expected), normalizeOllirCode(translation.getOllirCode()));
     }
+
+    @Test
+    public void RecursiveImportedMethod() {
+        var translation = getOllirResult("ourtests/RecursiveImportedMethod.jmm");
+        var expected = SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/ourtests/RecursiveImportedMethodResult.jmm");
+
+        Assert.assertEquals("Expected strings to match", normalizeOllirCode(expected), normalizeOllirCode(translation.getOllirCode()));
+    }
+
+    private String normalizeOllirCode(String ollirCode) {
+        if (ollirCode == null) return null;
+
+        // line breaks
+        String normalized = ollirCode.replaceAll("\\r\\n", "\n");
+
+        // substitute sequences of spaces with a single space
+        normalized = normalized.replaceAll("\\s+", " ");
+
+        // remove spaces before and after some characters
+        normalized = normalized.replaceAll(" \\.", ".");
+        normalized = normalized.replaceAll("\\. ", ".");
+        normalized = normalized.replaceAll(" \\(", "(");
+        normalized = normalized.replaceAll("\\( ", "(");
+        normalized = normalized.replaceAll(" \\)", ")");
+        normalized = normalized.replaceAll("\\) ", ")");
+        normalized = normalized.replaceAll(" ;", ";");
+        normalized = normalized.replaceAll("; ", ";");
+        normalized = normalized.replaceAll(" :", ":");
+        normalized = normalized.replaceAll(": ", ":");
+        normalized = normalized.replaceAll(" \\[", "[");
+        normalized = normalized.replaceAll("\\[ ", "[");
+        normalized = normalized.replaceAll(" \\]", "]");
+        normalized = normalized.replaceAll("\\] ", "]");
+
+        return normalized.trim();
+    }
+
 }

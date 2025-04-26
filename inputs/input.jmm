@@ -1,23 +1,16 @@
-import A;
-class B {
+import io;
 
-    public int foo() {
-        int a;
-        A b;
+class Arithmetic_and {
+	public static void main(String[] args) {
+		boolean a;
 
-        a = this.fee().foo();
+		a = true && false;
 
-        a = this.foo();
+		if(a) {
+			io.print(1);
+		} else {
+			io.print(0);
+		}
 
-        a = A.fee();
-
-        a = b.fee();
-
-        return 1;
-    }
-
-    public A fee() {
-        A a;
-        return a;
-    }
+	}
 }
