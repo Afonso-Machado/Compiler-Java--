@@ -67,11 +67,15 @@ public class TypeUtils {
                 return new Type("int", true);
             case "MethodCall":
                 JmmNode pari = expr.getParent();
-
+                if (pari.getKind().equals("ExprStmt")) {
+                    return new Type("void", false);
+                }
                 var returnType = table.getReturnType(expr.get("call"));
 
                 if(returnType != null) return returnType;
                 else if (pari.getKind().equals("AssignStmt")){
+                    System.out.println(pari.getChild(0).get("name"));
+                    System.out.println(getExprType(pari.getChild(0)));
                     return getExprType(pari.getChild(0));
                 }
                 else return new Type("unknown", false);

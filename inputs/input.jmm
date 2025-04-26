@@ -1,12 +1,14 @@
-class Varargs {
+import A;
+class B {
+    int b;
 
     public int foo() {
-        int a;
-        a = this.varargs(10, 20, 30);
-        return a;
+        int c;
+        A a;
+
+        c = a.C();
+
+        return 1;
     }
 
-    public int varargs(int b,int... a) {
-        return a[0];
-    }
 }

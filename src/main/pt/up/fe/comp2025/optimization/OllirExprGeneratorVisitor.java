@@ -153,7 +153,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private OllirExprResult visitMethodCall(JmmNode node, Void unused){
 
         StringBuilder computation = new StringBuilder();
-        String caller = node.getChild(0).hasAttribute("name") ? node.getChild(0).get("name") : "this"; //caller may be this so it is different change this
+        String caller = node.getChild(0).hasAttribute("name") ? node.getChild(0).get("name") : "this"; //caller may be this so if it is different change this
         String current_method = node.getAncestor(METHOD_DECL).get().get("name");
         // TODO: Support Method Arguments
         List<String> field_names = table.getFields().stream()
@@ -162,9 +162,9 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         List<String> local_names = table.getLocalVariables(current_method).stream()
                 .map(Symbol::getName).toList();
 
-        OllirExprResult callerExpr = visit(node.getChild(0)); //only necessary for invoke virtual
-
-        if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this")) //if it is an object
+        JmmNode callerNode = node.getChild(0);
+        OllirExprResult callerExpr = visit(callerNode); //only necessary for invoke virtual
+        if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this") || callerNode.getKind().equals("NewClass")) //if it is an object
         {
             computation.append(callerExpr.getComputation()); //computation of the caller
         }
@@ -176,7 +176,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         int varargPosition = -1;
 
         // check if the method is varargs
-        if (caller.equals("this") || caller.equals(table.getClassName())) {
+        if (caller.equals("this") || caller.equals(table.getClassName())) { // too see if its a method of the class
             for (String method : table.getMethods()) {
                 if (method.equals(methodName)) {
                     List<Symbol> parameters = table.getParameters(method);
@@ -251,6 +251,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             for (int i = 1; i < node.getChildren().size(); i++) {
                 counter -= 1;
                 var param = visit(node.getChild(i));
+                System.out.println(param.getCode());
                 computation.append(param.getComputation());
                 paramsCode += param.getCode();
                 if (counter > 0) paramsCode += ", ";
@@ -259,19 +260,28 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         Type type = types.getExprType(node);
         String ollirType = ollirTypes.toOllirType(type); //Type of the method call
+        System.out.println(ollirType);
         String code = ollirTypes.nextTemp() + ollirType;
 
-        computation.append(code).append(SPACE)
-                .append(ASSIGN).append(ollirType).append(SPACE);
-
-        if(!field_names.contains(caller) && !local_names.contains(caller) && !caller.equals("this")) //if it is a class and not an object
-        {
-            computation.append(INVOKE_STATIC);
-            computation.append('(' + caller + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
+        boolean isStandaloneCall = node.getParent().getKind().equals("ExprStmt");
+        if(!isStandaloneCall) {
+            computation.append(code).append(SPACE)
+                    .append(ASSIGN).append(ollirType).append(SPACE);
         }
-        else{
+        if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this")){ //if it is an object
             computation.append(INVOKE_VIRTUAL);
             computation.append('(' + callerExpr.getCode() + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
+        }
+        else if(table.getImports().contains(caller)){ // if the class is imported
+            computation.append(INVOKE_STATIC);
+            computation.append('(' + caller + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
+        } else if (callerNode.getKind().equals("NewClass")) { //if the caller is a new class
+            computation.append(INVOKE_VIRTUAL);
+            computation.append('(' + callerExpr.getCode() + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
+        }
+        else{ //fallback on static
+            computation.append(INVOKE_STATIC);
+            computation.append('(' + caller + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
         }
 
 
