@@ -273,7 +273,12 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             computation.append(code).append(SPACE)
                     .append(ASSIGN).append(ollirType).append(SPACE);
         }
-        if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this")){ //if it is an object
+
+        if(methodName.equals("main")){ //only static method we can declare
+            computation.append(INVOKE_STATIC);
+            computation.append('(' + table.getClassName() + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
+        }
+        else if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this")){ //if it is an object
             computation.append(INVOKE_VIRTUAL);
             computation.append('(' + callerExpr.getCode() + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
         }
