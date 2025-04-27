@@ -25,7 +25,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private static final String INVOKE_STATIC = "invokestatic";
     private static final String INVOKE_VIRTUAL = "invokevirtual";
     private static final String INVOKE_SPECIAL = "invokespecial";
-    private static final String ARRAY_LENGTH = "arraylength";
+    private static final String ARRAYLENGTH = "arraylength";
     private static final String GETFIELD = "getfield";
 
     private final SymbolTable table;
@@ -345,7 +345,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private OllirExprResult visitArrayLength(JmmNode node, Void unused){
 
         StringBuilder computation = new StringBuilder();
-
         // Code to compute expression
         OllirExprResult expression = visit(node.getChild(0));
         computation.append(expression.getComputation());
@@ -363,7 +362,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         computation.append(SPACE);
 
         // Array Length Property Code
-        computation.append(ARRAY_LENGTH).append('(').append(expression.getCode()).append(')')
+        computation.append(ARRAYLENGTH).append('(').append(expression.getCode()).append(')')
                 .append(lengthOllirType).append(END_STMT);
 
         return new OllirExprResult(code, computation);

@@ -1,10 +1,16 @@
-class InvokeStaticMain {
+import io;
 
-    public static void main(String[] args) {
-        InvokeStaticMain a;
-        a = new InvokeStaticMain();
+class Arithmetic_and {
+	public static void main(String[] args) {
+		boolean a;
 
-        a.main(args);
-    }
+		a = true && false;
 
+		if(a) {
+			io.print(1);
+		} else {
+			io.print(0);
+		}
+
+	}
 }
