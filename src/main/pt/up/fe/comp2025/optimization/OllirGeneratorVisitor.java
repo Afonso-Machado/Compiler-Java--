@@ -260,15 +260,15 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         StringBuilder code = new StringBuilder();
 
         // Evaluating Condition
-        var condition = exprVisitor.visit(node.getObject("cond", JmmNode.class));
+        var condition = exprVisitor.visit(node.getChild(0));
 
         // Evaluating Then Code
-        JmmNode thenNode = node.getObject("then", JmmNode.class);
+        JmmNode thenNode = node.getChild(1);
 
         String thenCode = visit(thenNode);
 
         // Evaluating Else Code
-        JmmNode elseNode = node.getObject("elseStmt", JmmNode.class);
+        JmmNode elseNode = node.getChild(2);
 
         String elseCode = visit(elseNode);
 
@@ -299,10 +299,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         StringBuilder code = new StringBuilder();
 
         // Evaluating Condition
-        var condition = exprVisitor.visit(node.getObject("cond", JmmNode.class));
+        var condition = exprVisitor.visit(node.getChild(0));
 
         // Evaluating Body Code
-        JmmNode bodyNode = node.getObject("body", JmmNode.class);
+        JmmNode bodyNode = node.getChild(1);
 
         String bodyCode = visit(bodyNode);
 

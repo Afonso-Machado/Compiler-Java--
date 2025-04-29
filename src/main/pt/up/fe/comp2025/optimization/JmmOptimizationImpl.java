@@ -304,6 +304,19 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
                 return true;
             }
+
+            if (left.getKind().equals("BooleanLiteral") && right.getKind().equals("BooleanLiteral") && node.get("op").equals("&&")) {
+                JmmNodeImpl booleanLiteral = new JmmNodeImpl(List.of("BooleanLiteral"));
+
+                boolean leftValue = left.getBoolean("value", false);
+                boolean rightValue = right.getBoolean("value", false);
+
+                booleanLiteral.put("value", String.valueOf(leftValue && rightValue));
+                node.replace(booleanLiteral);
+
+                return false;
+            }
+
         } else if (node.getKind().equals("Not"))  {
             JmmNode operand = node.getChild(0);
 
