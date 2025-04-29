@@ -57,7 +57,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
         if (CompilerConfig.getRegisterAllocation(config) == -1) {
             return ollirResult; // Return the result without optimizations
         }
-        //TODO: Do your OLLIR-based optimizations here
+
         ollirResult.getOllirClass().buildCFGs();
         System.out.println(ollirResult.getOllirClass().getChildren());
         try {
@@ -302,6 +302,19 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
                 return true;
             }
+
+            if (left.getKind().equals("BooleanLiteral") && right.getKind().equals("BooleanLiteral") && node.get("op").equals("&&")) {
+                JmmNodeImpl booleanLiteral = new JmmNodeImpl(List.of("BooleanLiteral"));
+
+                boolean leftValue = left.getBoolean("value", false);
+                boolean rightValue = right.getBoolean("value", false);
+
+                booleanLiteral.put("value", String.valueOf(leftValue && rightValue));
+                node.replace(booleanLiteral);
+
+                return false;
+            }
+
         } else if (node.getKind().equals("Not"))  {
             JmmNode operand = node.getChild(0);
 
