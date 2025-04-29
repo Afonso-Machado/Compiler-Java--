@@ -155,7 +155,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         StringBuilder computation = new StringBuilder();
         String caller = node.getChild(0).hasAttribute("name") ? node.getChild(0).get("name") : "this"; //caller may be this so if it is different change this
         String current_method = node.getAncestor(METHOD_DECL).get().get("name");
-        // TODO: Support Method Arguments
+
         List<String> field_names = table.getFields().stream()
                 .map(Symbol::getName).toList();
 
@@ -164,6 +164,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         JmmNode callerNode = node.getChild(0);
         OllirExprResult callerExpr = visit(callerNode); //only necessary for invoke virtual
+
         if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this") || callerNode.getKind().equals("NewClass")) //if it is an object
         {
             computation.append(callerExpr.getComputation()); //computation of the caller
@@ -298,48 +299,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         computation.append(END_STMT);
 
         return new OllirExprResult(code, computation);
-        /*
-        Type resType = types.getExprType(node);
-        String resOllirType = ollirTypes.toOllirType(resType);
-        String code = ollirTypes.nextTemp() + resOllirType;
-
-        JmmNode className = node.getChild(0);
-        String caller;
-        Type typeOfClass = types.getExprType(className);
-
-        //name of the thing that is calling can be this or not
-        if(className.getKind().equals("This")) caller = "this";
-        else caller = className.get("name");
-
-        computation.append(code).append(SPACE)
-                .append(ASSIGN).append(resOllirType).append(SPACE);
-
-        var paramsCode = "";
-        int counter = node.getChildren().size() - 1;
-        if(counter > 0) paramsCode += ", ";
-        for(int i = 1; i < node.getChildren().size(); i++){
-            counter -= 1;
-            var param = visit(node.getChild(i));
-            computation.append(param.getComputation());
-            paramsCode += param.getCode();
-            if(counter > 0) paramsCode += ", ";
-        }
-
-        //if imported and methods of the class not the object -- invokeStatic
-        //method must be imported
-        if(table.getImports().contains(typeOfClass.getName())){
-            computation.append("invokestatic");
-            paramsCode = caller + ", " + '"' + node.get("call") + '"' + paramsCode;
-        }
-        //invokevirtual(c1.myClass, "put", 2.i32).V;  // c1.put(2);
-        else{ //Method declared on the class -- invokeVirtual
-            computation.append("invokevirtual");
-            paramsCode = caller + '.' + typeOfClass.getName() + ", " + '"' + node.get("call") + '"' + paramsCode;
-        }
-        computation.append("(" + paramsCode + ")");
-        computation.append(resOllirType).append(END_STMT);
-
-        return new OllirExprResult(code, computation);*/
     }
 
     private OllirExprResult visitArrayLength(JmmNode node, Void unused){
@@ -537,9 +496,18 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
 
         StringBuilder computation = new StringBuilder();
+        String currentMethod = node.getAncestor(METHOD_DECL).get().get("name");
 
         // Get every field variable
         List<String> field_names = table.getFields().stream()
+                .map(Symbol::getName).toList();
+
+        // Get every local variable
+        List<String> localVariables = table.getLocalVariables(currentMethod).stream()
+                .map(Symbol::getName).toList();
+
+        // Get every parameter
+        List<String> parameters = table.getParameters(currentMethod).stream()
                 .map(Symbol::getName).toList();
 
         String code;
@@ -548,7 +516,9 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         String ollirType = ollirTypes.toOllirType(type);
 
         // Field variables have different behaviour
-        if(field_names.contains(node.get("name"))) {
+        String varName = node.get("name");
+
+        if(field_names.contains(varName) && !localVariables.contains(varName) && !parameters.contains(varName)) {
             code = ollirTypes.nextTemp() + ollirType;
 
             computation.append(code);

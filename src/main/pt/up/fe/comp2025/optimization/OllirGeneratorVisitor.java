@@ -5,6 +5,7 @@ import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.AJmmVisitor;
 import pt.up.fe.comp.jmm.ast.JmmNode;
+import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
 import java.util.List;
@@ -357,9 +358,18 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitAssignStmt(JmmNode node, Void unused) {
 
         StringBuilder code = new StringBuilder();
+        String currentMethod = node.getAncestor(METHOD_DECL).get().get("name");
 
         // Get every field variable
         List<String> field_names = table.getFields().stream()
+                .map(Symbol::getName).toList();
+
+        // Get every local variable
+        List<String> localVariables = table.getLocalVariables(currentMethod).stream()
+                .map(Symbol::getName).toList();
+
+        // Get every parameter
+        List<String> parameters = table.getParameters(currentMethod).stream()
                 .map(Symbol::getName).toList();
 
         // Compute Right Hand Side expression
@@ -369,7 +379,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String typeString = ollirTypes.toOllirType(types.getExprType(node.getChild(0)));
 
         // Check if var ref expression is a field or not
-        if(field_names.contains(node.getChild(0).get("name"))) {
+        String varName = node.getChild(0).get("name");
+
+        if(field_names.contains(varName) && !localVariables.contains(varName) && !parameters.contains(varName)) {
             code.append(PUTFIELD);
             code.append("(this, ").append(node.getChild(0).get("name")).append(typeString).append(", ");
             code.append(rhs.getCode()).append(").V");
