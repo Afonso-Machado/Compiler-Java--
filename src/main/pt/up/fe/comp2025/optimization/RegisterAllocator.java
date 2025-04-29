@@ -135,14 +135,14 @@ public class RegisterAllocator {
             String node = stack.pop();
             Set<Integer> usedColors = new HashSet<>();
 
-            // check neighbors colors
+            // get all colors used by neighbors
             for (String neighbor : interferenceGraph.get(node)) {
                 if (colorAssignment.containsKey(neighbor)) {
                     usedColors.add(colorAssignment.get(neighbor));
                 }
             }
 
-            // choose with the smallest color possible
+            // choose the smallest color possible to color the node (one that is not used by neighbors)
             int color = nextRegister;
             while (usedColors.contains(color)) {
                 color++;
