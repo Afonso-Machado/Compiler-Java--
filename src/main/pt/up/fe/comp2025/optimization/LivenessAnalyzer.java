@@ -44,6 +44,7 @@ public class LivenessAnalyzer {
         // calculate def and use sets for each instruction
         calculateDefUse();
 
+
         // calculate live in and live out sets over all instructions while there are changes to either the live-ins or live-outs sets of any instruction
         boolean changed;
         do {
@@ -72,6 +73,8 @@ public class LivenessAnalyzer {
         Set<String> def = defSets.get(inst);
         Set<String> use = useSets.get(inst);
 
+        //TODO::Shouldnt be considerating fields just local variables when doing df, use or live in/out
+
         switch (inst.getInstType()) {
             case ASSIGN:
                 AssignInstruction assignInst = (AssignInstruction) inst;
@@ -99,6 +102,7 @@ public class LivenessAnalyzer {
                 }
                 break;
             // a partir daqui so dei tab e corrigi umas coisas que achei que era preciso, mas é preciso rever
+            //TODO::FAZER testes para isto
             case PUTFIELD:
                 PutFieldInstruction putFieldInst = (PutFieldInstruction) inst;
                 if (putFieldInst.getObject() != null) {

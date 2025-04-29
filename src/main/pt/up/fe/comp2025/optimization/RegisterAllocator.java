@@ -20,7 +20,7 @@ public class RegisterAllocator {
         this.colorAssignment = new HashMap<>();
         this.livenessAnalyzer = new LivenessAnalyzer(method);
 
-        // initialize interferece graph
+        // initialize interference graph
         for (String var : getVariables()) {
             interferenceGraph.put(var, new HashSet<>());
         }
@@ -44,13 +44,14 @@ public class RegisterAllocator {
         // for each instruciton
         for (Instruction inst : method.getInstructions()) {
 
-            // for each variable written in a instruciton (acho que é so uma no maximo mas nao tenho certeza)
+            // for each variable written in a instruction (acho que é so uma no maximo mas nao tenho certeza)
             Set<String> defs = defSets.get(inst);
 
             // for each variable on live out set of an instruction
             Set<String> liveOut = liveOutSets.get(inst);
 
             // two variables interfere (cannot share a register) if when one is written, the other is live
+            //TODO::Ver melhor isto !!!!!! - ERRO AQUI
             for (String def : defs) {
                 for (String live : liveOut) {
                     if (!def.equals(live)) {
@@ -143,6 +144,7 @@ public class RegisterAllocator {
             }
 
             // choose the smallest color possible to color the node (one that is not used by neighbors)
+            //TODO::Logica pode ser melhorada
             int color = nextRegister;
             while (usedColors.contains(color)) {
                 color++;

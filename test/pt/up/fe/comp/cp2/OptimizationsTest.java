@@ -98,6 +98,34 @@ public class OptimizationsTest {
         CpUtils.assertEquals("Expected registers of variables 'a' and 'd' to be the same", aReg, varTable.get("d").getVirtualReg(), optimized);
 
     }
+    @Test
+    public void complexInterference() {
+
+        String filename = "reg_alloc/ourtests/ComplexInterference.jmm";
+        int expectedTotalReg = 5;
+        int configMaxRegs = 5;
+
+        OllirResult original = getOllirResult(filename);
+        OllirResult optimized = getOllirResultRegalloc(filename, configMaxRegs);
+
+        int originalNumReg = CpUtils.countRegisters(CpUtils.getMethod(original, "soManyRegisters"));
+        int actualNumReg = CpUtils.countRegisters(CpUtils.getMethod(optimized, "soManyRegisters"));
+
+        CpUtils.assertNotEquals("Expected number of registers to change with -r flag\n\nOriginal regs:" + originalNumReg + "\nNew regs: " + actualNumReg,
+                originalNumReg, actualNumReg,
+                optimized);
+
+        CpUtils.assertTrue("Expected number of locals in 'soManyRegisters' to be equal to " + expectedTotalReg + ", is " + actualNumReg,
+                actualNumReg == expectedTotalReg,
+                optimized);
+
+
+        var varTable = CpUtils.getMethod(optimized, "soManyRegisters").getVarTable();
+
+        CpUtils.assertNotEquals("Expected registers of variables 'c' and 'e' to not be the same", varTable.get("c").getVirtualReg(), varTable.get("e").getVirtualReg(), optimized);
+
+
+    }
 
 
     @Test
