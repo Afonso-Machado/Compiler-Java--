@@ -1,6 +1,7 @@
 package pt.up.fe.comp2025.optimization;
 
 import org.specs.comp.ollir.ClassUnit;
+import org.specs.comp.ollir.Method;
 import org.specs.comp.ollir.OllirErrorException;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.comp.jmm.ast.JmmNode;
@@ -51,6 +52,8 @@ public class JmmOptimizationImpl implements JmmOptimization {
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
         Map<String, String> config = ollirResult.getConfig();
+        int regAllocation = CompilerConfig.getRegisterAllocation(config);
+
         if (CompilerConfig.getRegisterAllocation(config) == -1) {
             return ollirResult; // Return the result without optimizations
         }
@@ -62,6 +65,18 @@ public class JmmOptimizationImpl implements JmmOptimization {
         } catch (OllirErrorException e) {
             throw new RuntimeException(e);
         }
+        for (Method method : ollirResult.getOllirClass().getMethods()) {
+
+
+            RegisterAllocator allocator = new RegisterAllocator(method, regAllocation);
+            allocator.allocate();
+
+
+            System.out.println("Register Allocation for method: " + method.getMethodName());
+            System.out.println("Interference graph: " + allocator.getInterferenceGraph());
+            System.out.println("Color attribution: " + allocator.getColorAssignment());
+        }
+
 
 
         return ollirResult;
