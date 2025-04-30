@@ -73,7 +73,6 @@ public class LivenessAnalyzer {
         Set<String> def = defSets.get(inst);
         Set<String> use = useSets.get(inst);
 
-        //TODO::Shouldnt be considerating fields just local variables when doing df, use or live in/out
 
         switch (inst.getInstType()) {
             case ASSIGN:
@@ -86,10 +85,9 @@ public class LivenessAnalyzer {
                     }
                 }
 
-
                 collectUses(assignInst.getRhs(), use); // put uses in use set from rhs of assign
                 break;
-
+            /*
             case CALL:
                 CallInstruction callInst = (CallInstruction) inst;
                 // add the operands
@@ -101,8 +99,8 @@ public class LivenessAnalyzer {
                     }
                 }
                 break;
-            // a partir daqui so dei tab e corrigi umas coisas que achei que era preciso, mas é preciso rever
-            //TODO::FAZER testes para isto
+
+
             case PUTFIELD:
                 PutFieldInstruction putFieldInst = (PutFieldInstruction) inst;
                 if (putFieldInst.getObject() != null) {
@@ -145,10 +143,14 @@ public class LivenessAnalyzer {
                     }
                 }
                 break;
+                */
         }
+        System.out.println("Def: " + def);
+        System.out.println("Use: " + use);
     }
 
     private void collectUses(Instruction inst, Set<String> use) {
+        /*
         if (inst instanceof BinaryOpInstruction binaryInst) {
             if (binaryInst.getLeftOperand() instanceof Operand op) {
                 if (!op.getName().equals("this") && !isParameter(op.getName())) {
@@ -172,6 +174,60 @@ public class LivenessAnalyzer {
                     use.add(op.getName());
                 }
             }
+        }
+
+         */
+        System.out.println("collectUses: " + inst);
+        switch (inst.getInstType()) {
+
+
+            case BINARYOPER:
+                BinaryOpInstruction binaryInst = (BinaryOpInstruction) inst;
+                if (binaryInst.getLeftOperand() instanceof Operand op) {
+                    if (!op.getName().equals("this") && !isParameter(op.getName())) {
+                        use.add(op.getName());
+                    }
+                }
+                if (binaryInst.getRightOperand() instanceof Operand op) {
+                    if (!op.getName().equals("this")&& !isParameter(op.getName())) {
+                        use.add(op.getName());
+                    }
+                }
+                break;
+
+            case UNARYOPER:
+                UnaryOpInstruction unaryInst = (UnaryOpInstruction) inst;
+                if (unaryInst.getOperand() instanceof Operand op) {
+                    if (!op.getName().equals("this") && !isParameter(op.getName())) {
+                        use.add(op.getName());
+                    }
+                }
+                break;
+
+            case NOPER:
+                SingleOpInstruction singleInst = (SingleOpInstruction) inst;
+                if (singleInst.getSingleOperand() instanceof Operand op) {
+                    if (!op.getName().equals("this") && !isParameter(op.getName())) {
+                        use.add(op.getName());
+                    }
+                }
+                break;
+
+            case CALL:
+                CallInstruction callInst = (CallInstruction) inst;
+                for (Element elem : callInst.getOperands()) {
+                    if (elem instanceof Operand op && method.getVarTable().containsKey(op.getName())) {
+                        if (!op.getName().equals("this") && !isParameter(op.getName())) {
+                            use.add(op.getName());
+                        }
+                    }
+                }
+                break;
+
+            default:
+                // if GETFIELD GOES HERE NOTHING TO DO
+                break;
+
         }
 
     }

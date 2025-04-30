@@ -57,6 +57,9 @@ public class JmmOptimizationImpl implements JmmOptimization {
         if (CompilerConfig.getRegisterAllocation(config) == -1) {
             return ollirResult; // Return the result without optimizations
         }
+        else if(CompilerConfig.getRegisterAllocation(config) == 0) {
+            regAllocation = Integer.MAX_VALUE;
+        }
 
         ollirResult.getOllirClass().buildCFGs();
         System.out.println(ollirResult.getOllirClass().getChildren());
@@ -65,13 +68,13 @@ public class JmmOptimizationImpl implements JmmOptimization {
         } catch (OllirErrorException e) {
             throw new RuntimeException(e);
         }
-        //TODO::case o -r=0 try until minimum number of registers is found
         for (Method method : ollirResult.getOllirClass().getMethods()) {
+
+
 
             System.out.println("Register Allocation for method: " + method.getMethodName());
             RegisterAllocator allocator = new RegisterAllocator(method, regAllocation);
             allocator.allocate();
-
 
             System.out.println("Interference graph: " + allocator.getInterferenceGraph());
             System.out.println("Color attribution: " + allocator.getColorAssignment() + "\n");

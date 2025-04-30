@@ -806,9 +806,12 @@ public class CpUtils {
         final Set<Integer> registers = new HashSet<>();
 
         Map<String, Descriptor> varTable = method.getVarTable();
+        System.out.println("VarTable: " + varTable);
         for (Descriptor descriptor : varTable.values()) {
+
             registers.add(descriptor.getVirtualReg());
         }
+
 
         return registers.size();
     }

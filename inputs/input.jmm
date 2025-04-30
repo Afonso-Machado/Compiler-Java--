@@ -1,12 +1,16 @@
+import C;
 class RegAlloc {
-    public int soManyRegisters(int arg){
+    int a1;
+    int a2;
+
+    int foo(int a, int b){
+        return a + b;
+    }
+    public int soManyRegisters(){
        int a;
        int b;
-       int c;
-       int d;
-       int e;
-       a = b + c;
-       d = c + e;
+
+
        return 2;
     }
 

@@ -99,6 +99,34 @@ public class OptimizationsTest {
 
     }
     @Test
+    public void regAllocWithFields() {
+
+        String filename = "reg_alloc/ourtests/regallocWithFields.jmm";
+        int expectedTotalReg = 4;
+        int configMaxRegs = 2;
+
+        OllirResult original = getOllirResult(filename);
+        OllirResult optimized = getOllirResultRegalloc(filename, configMaxRegs);
+
+        int originalNumReg = CpUtils.countRegisters(CpUtils.getMethod(original, "soManyRegisters"));
+        int actualNumReg = CpUtils.countRegisters(CpUtils.getMethod(optimized, "soManyRegisters"));
+
+        CpUtils.assertNotEquals("Expected number of registers to change with -r flag\n\nOriginal regs:" + originalNumReg + "\nNew regs: " + actualNumReg,
+                originalNumReg, actualNumReg,
+                optimized);
+
+        CpUtils.assertTrue("Expected number of locals in 'soManyRegisters' to be equal to " + expectedTotalReg + ", is " + actualNumReg,
+                actualNumReg == expectedTotalReg,
+                optimized);
+
+
+        var varTable = CpUtils.getMethod(optimized, "soManyRegisters").getVarTable();
+
+        CpUtils.assertNotEquals("Expected registers of variables 'b' and 'temp0' to not be the same", varTable.get("b").getVirtualReg(), varTable.get("temp0").getVirtualReg(), optimized);
+
+
+    }
+    @Test
     public void complexInterference() {
 
         String filename = "reg_alloc/ourtests/ComplexInterference.jmm";

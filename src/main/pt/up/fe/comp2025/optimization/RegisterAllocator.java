@@ -22,6 +22,7 @@ public class RegisterAllocator {
 
         // initialize interference graph
         for (String var : getVariables()) {
+            if(method.getVarTable().get(var).getScope() != VarScope.FIELD)
             interferenceGraph.put(var, new HashSet<>());
         }
     }
@@ -50,18 +51,20 @@ public class RegisterAllocator {
             // for each variable on live out set of an instruction
             Set<String> liveOut = liveOutSets.get(inst);
 
-            // two variables interfere (cannot share a register) if when one is written, the other is live
-            //TODO::Ver melhor isto !!!!!! - ERRO AQUI
-            for (String def : defs) {
-                for (String live : liveOut) {
-                    if (!def.equals(live)) {
-                        System.out.println(def + " -> " + live);
+            Set<String> Union = new HashSet<>(defs);
+            Union.addAll(liveOut);
+            //two variables interfere if they both appear in the union of the def and live-outs of an instruction
+
+            for (String var1 : Union) {
+                for (String var2 : Union) {
+                    if (!var1.equals(var2)) {
+                        System.out.println(var1 + " -> " + var2);
                         // add interference in both ways
-                        interferenceGraph.get(def).add(live);
-                        interferenceGraph.get(live).add(def);
+                        interferenceGraph.get(var1).add(var2);
                     }
                 }
             }
+
         }
     }
 
@@ -157,13 +160,15 @@ public class RegisterAllocator {
 
     private void updateRegisters() {
         // update registers on varTable of the method
+        System.out.println("Color assignment: " + colorAssignment);
         for (Map.Entry<String, Integer> entry : colorAssignment.entrySet()) {
             String varName = entry.getKey();
             int regNum = entry.getValue();
-
+            System.out.println("Variable: " + varName + " -> Register: " + regNum);
             Descriptor descriptor = method.getVarTable().get(varName);
             if (descriptor != null && descriptor.getScope() == VarScope.LOCAL) { // only for local variables
                 descriptor.setVirtualReg(regNum);
+                System.out.println(descriptor.getVirtualReg());
             }
         }
     }
@@ -171,7 +176,6 @@ public class RegisterAllocator {
     private Set<String> getVariables() {
 
         // add all varibales from VarTable
-
         return new HashSet<>(method.getVarTable().keySet());
     }
 

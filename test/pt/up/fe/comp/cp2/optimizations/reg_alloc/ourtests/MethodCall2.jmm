@@ -1,0 +1,16 @@
+import C;
+class RegAlloc {
+
+    int foo(int a, int b){
+        return a + b;
+    }
+    public int soManyRegisters(){
+       int a;
+       int b;
+       RegAlloc c;
+       a = b + a1;
+       a = c.foo(a,b);
+       return 2;
+    }
+
+}
