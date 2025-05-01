@@ -244,4 +244,7 @@ public class LivenessAnalyzer {
     public Map<Node, Set<String>> getLiveOutSets() {
         return liveOutSets;
     }
+    public Map<Node, Set<String>> getLiveInSets() {
+        return liveInSets;
+    }
 }

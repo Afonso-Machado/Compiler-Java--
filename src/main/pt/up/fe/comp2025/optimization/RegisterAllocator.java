@@ -51,15 +51,28 @@ public class RegisterAllocator {
             // for each variable on live out set of an instruction
             Set<String> liveOut = liveOutSets.get(inst);
 
+            Set<String> liveIN = livenessAnalyzer.getLiveInSets().get(inst);
+
+            System.out.println("Live in: " + liveIN);
             System.out.println("Def: " + defs);
             System.out.println("Live out: " + liveOut);
 
             Set<String> Union = new HashSet<>(defs);
+
             Union.addAll(liveOut);
+
             //two variables interfere if they both appear in the union of the def and live-outs of an instruction
 
             for (String var1 : Union) {
                 for (String var2 : Union) {
+                    if (!var1.equals(var2)) {
+                        interferenceGraph.get(var1).add(var2);
+                    }
+                }
+            }
+            //two variables also interfere if they both appear in the live-ins of an instruction
+            for (String var1 : liveIN) {
+                for (String var2 : liveIN) {
                     if (!var1.equals(var2)) {
                         interferenceGraph.get(var1).add(var2);
                     }
