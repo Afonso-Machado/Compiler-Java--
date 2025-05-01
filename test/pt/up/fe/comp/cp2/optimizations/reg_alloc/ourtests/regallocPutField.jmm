@@ -1,0 +1,11 @@
+class RegAlloc {
+    int a1;
+    int a2;
+    public int soManyRegisters(int e){
+       int a;
+       int b;
+       a1 = a;
+       a2 = e;
+       return 1;
+    }
+}

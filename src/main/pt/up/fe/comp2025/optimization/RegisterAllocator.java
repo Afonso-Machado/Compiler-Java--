@@ -44,12 +44,15 @@ public class RegisterAllocator {
 
         // for each instruciton
         for (Instruction inst : method.getInstructions()) {
-
+            System.out.println("Instruction: " + inst);
             // for each variable written in a instruction (acho que é so uma no maximo mas nao tenho certeza)
             Set<String> defs = defSets.get(inst);
 
             // for each variable on live out set of an instruction
             Set<String> liveOut = liveOutSets.get(inst);
+
+            System.out.println("Def: " + defs);
+            System.out.println("Live out: " + liveOut);
 
             Set<String> Union = new HashSet<>(defs);
             Union.addAll(liveOut);
@@ -58,8 +61,6 @@ public class RegisterAllocator {
             for (String var1 : Union) {
                 for (String var2 : Union) {
                     if (!var1.equals(var2)) {
-                        System.out.println(var1 + " -> " + var2);
-                        // add interference in both ways
                         interferenceGraph.get(var1).add(var2);
                     }
                 }
@@ -164,11 +165,9 @@ public class RegisterAllocator {
         for (Map.Entry<String, Integer> entry : colorAssignment.entrySet()) {
             String varName = entry.getKey();
             int regNum = entry.getValue();
-            System.out.println("Variable: " + varName + " -> Register: " + regNum);
             Descriptor descriptor = method.getVarTable().get(varName);
             if (descriptor != null && descriptor.getScope() == VarScope.LOCAL) { // only for local variables
                 descriptor.setVirtualReg(regNum);
-                System.out.println(descriptor.getVirtualReg());
             }
         }
     }

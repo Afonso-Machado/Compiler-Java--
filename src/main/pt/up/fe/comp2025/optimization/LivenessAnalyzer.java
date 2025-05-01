@@ -73,7 +73,7 @@ public class LivenessAnalyzer {
         Set<String> def = defSets.get(inst);
         Set<String> use = useSets.get(inst);
 
-
+        System.out.println("Calculating def/use for instruction: " + inst);
         switch (inst.getInstType()) {
             case ASSIGN:
                 AssignInstruction assignInst = (AssignInstruction) inst;
@@ -87,96 +87,57 @@ public class LivenessAnalyzer {
 
                 collectUses(assignInst.getRhs(), use); // put uses in use set from rhs of assign
                 break;
-            /*
-            case CALL:
-                CallInstruction callInst = (CallInstruction) inst;
-                // add the operands
-                for (Element elem : callInst.getOperands()) {
-                    if (elem instanceof Operand op) {
-                        if (!op.getName().equals("this") && !isParameter(op.getName())) {
-                            use.add(op.getName());
-                        }
+            case RETURN:
+                ReturnInstruction returnInst = (ReturnInstruction) inst;
+                System.out.println(returnInst);
+                Optional<Element> opt = returnInst.getOperand();
+                if (opt.isPresent() && opt.get() instanceof Operand op) {
+                    if (!op.getName().equals("this") && !isParameter(op.getName())) {
+                        use.add(op.getName());
                     }
                 }
+                break;
+
+            case CALL:
+                CallInstruction callInst = (CallInstruction) inst;
+
+                collectUses(callInst, use); //call has no definitions
                 break;
 
 
             case PUTFIELD:
                 PutFieldInstruction putFieldInst = (PutFieldInstruction) inst;
-                if (putFieldInst.getObject() != null) {
-                    use.add(putFieldInst.getObject().getName());
-                }
-                if (putFieldInst.getValue() instanceof Operand) {
-                    use.add(((Operand) putFieldInst.getValue()).getName());
-                }
-                break;
+                System.out.println(putFieldInst);
 
-            case GETFIELD:
-                GetFieldInstruction getFieldInst = (GetFieldInstruction) inst;
-                if (getFieldInst.getObject() != null) {
-                    use.add(getFieldInst.getObject().getName());
-                }
-                break;
-
-            case BINARYOPER:
-                BinaryOpInstruction binaryInst = (BinaryOpInstruction) inst;
-                if (binaryInst.getLeftOperand() instanceof Operand) {
-                    use.add(((Operand) binaryInst.getLeftOperand()).getName());
-                }
-                if (binaryInst.getRightOperand() instanceof Operand) {
-                    use.add(((Operand) binaryInst.getRightOperand()).getName());
-                }
-                break;
-
-            case UNARYOPER:
-                UnaryOpInstruction unaryInst = (UnaryOpInstruction) inst;
-                if (unaryInst.getOperand() instanceof Operand) {
-                    use.add(((Operand) unaryInst.getOperand()).getName());
-                }
-                break;
-
-            case BRANCH:
-                CondBranchInstruction branchInst = (CondBranchInstruction) inst;
-                for (Element elem : branchInst.getOperands()) {
-                    if (elem instanceof Operand) {
-                        use.add(((Operand) elem).getName());
+                if (putFieldInst.getValue() instanceof Operand op) {
+                    if (!op.getName().equals("this") && !isParameter(op.getName())) {
+                        use.add(op.getName());
                     }
                 }
                 break;
-                */
+
+
+            case BRANCH:
+                CondBranchInstruction branchInst = (CondBranchInstruction) inst;
+
+                if(branchInst.getOperands().getFirst() instanceof Operand op) {
+                    if (!op.getName().equals("this") && !isParameter(op.getName())) {
+                        use.add(op.getName());
+                    }
+                }
+                break;
+
+            default:
+                // if GOTO GOES HERE NOTHING TO DO
+                break;
+
         }
         System.out.println("Def: " + def);
         System.out.println("Use: " + use);
     }
 
     private void collectUses(Instruction inst, Set<String> use) {
-        /*
-        if (inst instanceof BinaryOpInstruction binaryInst) {
-            if (binaryInst.getLeftOperand() instanceof Operand op) {
-                if (!op.getName().equals("this") && !isParameter(op.getName())) {
-                    use.add(op.getName());
-                }
-            }
-            if (binaryInst.getRightOperand() instanceof Operand op) {
-                if (!op.getName().equals("this")&& !isParameter(op.getName())) {
-                    use.add(op.getName());
-                }
-            }
-        } else if (inst instanceof UnaryOpInstruction unaryInst) {
-            if (unaryInst.getOperand() instanceof Operand op) {
-                if (!op.getName().equals("this") && !isParameter(op.getName())) {
-                    use.add(op.getName());
-                }
-            }
-        } else if (inst instanceof SingleOpInstruction singleInst) {
-            if (singleInst.getSingleOperand() instanceof Operand op) {
-                if (!op.getName().equals("this") && !isParameter(op.getName())) {
-                    use.add(op.getName());
-                }
-            }
-        }
 
-         */
         System.out.println("collectUses: " + inst);
         switch (inst.getInstType()) {
 
