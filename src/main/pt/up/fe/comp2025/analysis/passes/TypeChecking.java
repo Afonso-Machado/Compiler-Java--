@@ -173,9 +173,10 @@ public class TypeChecking extends AnalysisVisitor {
                     assignStmt.getLine(),
                     assignStmt.getColumn(),
                     String.format("On the left side must be a VarRefExpr, found %s",
-                            expr.getKind()),
+                            varRef.getKind()),
                     null)
             );
+            return null;
         }
 
         // If expr is imported method then type is assumed

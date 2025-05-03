@@ -106,13 +106,6 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
         JmmNode array = arrayAssign.getChild(0);
         JmmNode index = arrayAssign.getChild(1);
         JmmNode value = arrayAssign.getChild(2);
-        Type arrayType = typeUtils.getExprType(array);
-        Type indexType = typeUtils.getExprType(index);
-        Type valueType = typeUtils.getExprType(value);
-
-        System.out.println(valueType);
-        System.out.println(indexType);
-        System.out.println(arrayType);
 
         if (!Kind.check(array, Kind.VAR_REF_EXPR)) {
             addReport(Report.newError(
@@ -126,6 +119,10 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
 
             return null;
         }
+
+        Type arrayType = typeUtils.getExprType(array);
+        Type indexType = typeUtils.getExprType(index);
+        Type valueType = typeUtils.getExprType(value);
 
         if (!arrayType.isArray()) {
             addReport(Report.newError(

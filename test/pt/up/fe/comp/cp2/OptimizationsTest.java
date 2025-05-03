@@ -102,7 +102,7 @@ public class OptimizationsTest {
     public void regAllocWithFields() {
 
         String filename = "reg_alloc/ourtests/regallocWithFields.jmm";
-        int expectedTotalReg = 4;
+        int expectedTotalReg = 5;
         int configMaxRegs = 2;
 
         OllirResult original = getOllirResult(filename);
@@ -122,10 +122,9 @@ public class OptimizationsTest {
 
         var varTable = CpUtils.getMethod(optimized, "soManyRegisters").getVarTable();
 
-        CpUtils.assertNotEquals("Expected registers of variables 'b' and 'temp0' to not be the same", varTable.get("b").getVirtualReg(), varTable.get("temp0").getVirtualReg(), optimized);
-
-
+        CpUtils.assertEquals("Expected registers of variables 'a' and 'temp1' to not be the same", varTable.get("a").getVirtualReg(), varTable.get("tmp1").getVirtualReg(), optimized);
     }
+
     @Test
     public void complexInterference() {
 

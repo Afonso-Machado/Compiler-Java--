@@ -73,7 +73,8 @@ public class LivenessAnalyzer {
         Set<String> def = defSets.get(inst);
         Set<String> use = useSets.get(inst);
 
-        System.out.println("Calculating def/use for instruction: " + inst);
+        System.out.println(inst);
+
         switch (inst.getInstType()) {
             case ASSIGN:
                 AssignInstruction assignInst = (AssignInstruction) inst;
@@ -89,7 +90,7 @@ public class LivenessAnalyzer {
                 break;
             case RETURN:
                 ReturnInstruction returnInst = (ReturnInstruction) inst;
-                System.out.println(returnInst);
+
                 Optional<Element> opt = returnInst.getOperand();
                 if (opt.isPresent() && opt.get() instanceof Operand op) {
                     if (!op.getName().equals("this") && !isParameter(op.getName())) {
@@ -107,7 +108,7 @@ public class LivenessAnalyzer {
 
             case PUTFIELD:
                 PutFieldInstruction putFieldInst = (PutFieldInstruction) inst;
-                System.out.println(putFieldInst);
+
 
                 if (putFieldInst.getValue() instanceof Operand op) {
                     if (!op.getName().equals("this") && !isParameter(op.getName())) {
@@ -132,13 +133,11 @@ public class LivenessAnalyzer {
                 break;
 
         }
-        System.out.println("Def: " + def);
-        System.out.println("Use: " + use);
+
     }
 
     private void collectUses(Instruction inst, Set<String> use) {
 
-        System.out.println("collectUses: " + inst);
         switch (inst.getInstType()) {
 
 

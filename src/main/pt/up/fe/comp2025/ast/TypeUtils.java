@@ -4,6 +4,8 @@ import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
+import pt.up.fe.comp.jmm.report.Report;
+import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
 /**
@@ -67,18 +69,28 @@ public class TypeUtils {
                 return new Type("int", true);
             case "MethodCall":
                 JmmNode pari = expr.getParent();
-                if (pari.getKind().equals("ExprStmt")) {
-                    return new Type("void", false);
-                }
-                var returnType = table.getReturnType(expr.get("call"));
 
-                if(returnType != null) return returnType;
-                else if (pari.getKind().equals("AssignStmt")){
-                    System.out.println(pari.getChild(0).get("name"));
-                    System.out.println(getExprType(pari.getChild(0)));
-                    return getExprType(pari.getChild(0));
+                // Imported method calls
+                if (table.getImports().contains(getExprType(expr.getChild(0)).getName())) {
+                    if (pari.getKind().equals("AssignStmt")){
+                        return getExprType(pari.getChild(0));
+                    }  else if (pari.getKind().equals("ArrayAssignStmt")) {
+                        Type exprType = getExprType(pari.getChild(0));
+                        return new Type(exprType.getName(), false);
+                    }
+                    else if (pari.getKind().equals("ReturnStmt")) {
+                        JmmNode current_method = pari.getAncestor(Kind.METHOD_DECL).get();
+                        return convertType(current_method.getChild(0));
+                    } else if (pari.getKind().equals("ExprStmt")) {
+                        return new Type("void", false);
+                    }
+                    else {
+                        throw new RuntimeException(String.format("Imported call not supported when parent is of kind %s", pari.getKind()));
+                    }
+                } else {
+                    // Not imported method call
+                    return table.getReturnType(expr.get("call"));
                 }
-                else return new Type("unknown", false);
             case "Not", "BooleanLiteral":
                 return new Type("boolean", false);
             case "VarRefExpr":

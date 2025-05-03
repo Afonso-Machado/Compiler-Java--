@@ -62,7 +62,6 @@ public class JmmOptimizationImpl implements JmmOptimization {
         }
 
         ollirResult.getOllirClass().buildCFGs();
-        System.out.println(ollirResult.getOllirClass().getChildren());
         try {
             ollirResult.getOllirClass().outputCFGs();
         } catch (OllirErrorException e) {

@@ -44,7 +44,6 @@ public class RegisterAllocator {
 
         // for each instruciton
         for (Instruction inst : method.getInstructions()) {
-            System.out.println("Instruction: " + inst);
             // for each variable written in a instruction (acho que é so uma no maximo mas nao tenho certeza)
             Set<String> defs = defSets.get(inst);
 
@@ -52,10 +51,6 @@ public class RegisterAllocator {
             Set<String> liveOut = liveOutSets.get(inst);
 
             Set<String> liveIN = livenessAnalyzer.getLiveInSets().get(inst);
-
-            System.out.println("Live in: " + liveIN);
-            System.out.println("Def: " + defs);
-            System.out.println("Live out: " + liveOut);
 
             Set<String> Union = new HashSet<>(defs);
 
@@ -161,7 +156,6 @@ public class RegisterAllocator {
             }
 
             // choose the smallest color possible to color the node (one that is not used by neighbors)
-            //TODO::Logica pode ser melhorada
             int color = nextRegister;
             while (usedColors.contains(color)) {
                 color++;
@@ -174,7 +168,6 @@ public class RegisterAllocator {
 
     private void updateRegisters() {
         // update registers on varTable of the method
-        System.out.println("Color assignment: " + colorAssignment);
         for (Map.Entry<String, Integer> entry : colorAssignment.entrySet()) {
             String varName = entry.getKey();
             int regNum = entry.getValue();

@@ -443,4 +443,11 @@ public class SemanticAnalysisTest {
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/ImportedMethod.jmm"));
         TestUtils.noErrors(result);
     }
+
+    @Test
+    public void DuplicatedParam() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/DuplicatedParam.jmm"));
+        TestUtils.mustFail(result);
+    }
 }

@@ -15,6 +15,7 @@ public class DuplicatedVarsAndMethods extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(Kind.VAR_DECL, this::visitVarDecl);
+        addVisit(Kind.PARAM, this::visitParam);
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
@@ -56,6 +57,20 @@ public class DuplicatedVarsAndMethods extends AnalysisVisitor {
                 );
             }
         }
+
+        return null;
+    }
+
+    private Void visitParam(JmmNode param, SymbolTable table) {
+        if (table.getParameters(currentMethod).stream().filter(f -> f.getName().equals(param.get("name"))).count() != 1) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    param.getLine(),
+                    param.getColumn(),
+                    "Duplicated parameters.",
+                    null)
+            );
+        };
 
         return null;
     }
