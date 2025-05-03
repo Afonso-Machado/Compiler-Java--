@@ -15,3 +15,6 @@ gradle*
 output.ollir
 output.jasmin
 output.j
+
+# Dot files
+*.dot
