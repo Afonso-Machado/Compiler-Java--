@@ -55,8 +55,7 @@ param
     ;
 
 type locals[boolean isArray=false, boolean isVarArg=false]
-    :
-    | name=INT '[' ']' {$isArray=true;}
+    : name=INT '[' ']' {$isArray=true;}
     | name=ID '[' ']' {$isArray=true;}
     | name=INT '...' {$isArray=true; $isVarArg=true;}
     | name=BOOLEAN
@@ -66,7 +65,7 @@ type locals[boolean isArray=false, boolean isVarArg=false]
     ;
 
 stmt
-    :'{' ( stmt )* '}' #ScopeStmt
+    : '{' ( stmt )* '}' #ScopeStmt
     | IF '(' cond=expr ')' then=stmt ELSE elseStmt=stmt #IfStmt
     | WHILE '(' cond=expr ')' body=stmt #WhileStmt
     | expr ';' #ExprStmt
