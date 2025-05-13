@@ -20,24 +20,24 @@ public class CheckMain extends AnalysisVisitor {
         JmmNode returnTypeNode = node.getObject("returnType", JmmNode.class);
         Type returnType = TypeUtils.convertType(returnTypeNode);
 
-        // If method is main then it should be static
-        if (node.get("name").equals("main") && !node.getBoolean("isStatic", false)) {
+        // If method is static it should be main
+        if (!node.get("name").equals("main") && node.getBoolean("isStatic", false)) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     Integer.parseInt(node.get("lineStart")),
                     Integer.parseInt(node.get("colStart")),
-                    "The 'main' method should be declared as static.",
+                    "Only the 'main' method can be declared as static.",
                     null
             ));
         }
 
         // Return type must be void
-        if (node.get("name").equals("main") && !returnType.getName().equals("void")) {
+        if (node.getBoolean("isStatic", false) && !returnType.getName().equals("void")) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
                     Integer.parseInt(node.get("lineStart")),
                     Integer.parseInt(node.get("colStart")),
-                    "The 'main' method should return void.",
+                    "Static methods must return void.",
                     null
             ));
         }

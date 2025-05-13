@@ -80,6 +80,7 @@ public class RegisterAllocator {
     private void colorGraph() {
 
         // allocate register for "this"
+        // TODO: Only do this for non-static methods
         int nextRegister = 0;
         colorAssignment.put("this", nextRegister++);
 

@@ -275,7 +275,8 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
                     .append(ASSIGN).append(ollirType).append(SPACE);
         }
 
-        if(methodName.equals("main")){ //only static method we can declare
+        // TODO: Static verification is wrong
+        if(node.getBoolean("isStatic", false)){
             computation.append(INVOKE_STATIC);
             computation.append('(' + table.getClassName() + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
         }

@@ -96,6 +96,7 @@ public class TypeChecking extends AnalysisVisitor {
                 return null;
             }
         } else {
+            // TODO: Not taking into account imported method calls
             if (expectedSize != passedArgs.size()) {
                 addReport(Report.newError(
                         Stage.SEMANTIC,

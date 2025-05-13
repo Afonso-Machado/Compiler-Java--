@@ -375,13 +375,6 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void MainNotStatic() {
-        var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MainNotStatic.jmm"));
-        TestUtils.mustFail(result);
-    }
-
-    @Test
     public void MainReturnsVoid() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/ourtests/MainReturnsVoid.jmm"));

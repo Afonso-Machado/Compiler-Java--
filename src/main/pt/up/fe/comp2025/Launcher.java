@@ -52,8 +52,8 @@ public class Launcher {
         JmmOptimizationImpl ollirGen = new JmmOptimizationImpl();
         semanticsResult = ollirGen.optimize(semanticsResult);
 
-        //System.out.println("Optimized AST:");
-        //System.out.println(semanticsResult.getRootNode().toTree());
+        System.out.println("Optimized AST:");
+        System.out.println(semanticsResult.getRootNode().toTree());
 
         OllirResult ollirResult = ollirGen.toOllir(semanticsResult);
         ollirResult = ollirGen.optimize(ollirResult);
