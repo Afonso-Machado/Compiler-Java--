@@ -80,9 +80,10 @@ public class RegisterAllocator {
     private void colorGraph() {
 
         // allocate register for "this"
-        // TODO: Only do this for non-static methods
         int nextRegister = 0;
-        colorAssignment.put("this", nextRegister++);
+        if (!method.isStaticMethod()) {
+            colorAssignment.put("this", nextRegister++);
+        }
 
         //allocate registers for all params
         for (Element param : method.getParams()) {

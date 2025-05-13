@@ -1,5 +1,6 @@
 package pt.up.fe.comp2025.analysis.passes;
 
+import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.report.Report;
@@ -7,6 +8,8 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
+
+import java.util.List;
 
 public class DuplicatedVarsAndMethods extends AnalysisVisitor {
     private String currentMethod;
@@ -53,6 +56,20 @@ public class DuplicatedVarsAndMethods extends AnalysisVisitor {
                         var.getLine(),
                         var.getColumn(),
                         "Duplicated locals.",
+                        null)
+                );
+            }
+            //redefinition of parameter
+            List<String> parameters = table.getParameters(currentMethod).stream()
+                    .map(Symbol::getName).toList();
+
+            if(parameters.contains(var.get("name"))) {
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        var.getLine(),
+                        var.getColumn(),
+                        String.format("Local variable '%s' redefined a parameter in method %s.",
+                                var.get("name"), currentMethod),
                         null)
                 );
             }

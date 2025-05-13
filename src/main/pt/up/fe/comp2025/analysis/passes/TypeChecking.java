@@ -60,8 +60,9 @@ public class TypeChecking extends AnalysisVisitor {
         TypeUtils typeUtils = new TypeUtils(table);
         String methodName = node.get("call");
         JmmNode caller = node.getChild(0);
+
         // Imported methods are assumed to be correct
-        if (!table.getMethods().contains(methodName) || isClassReference(caller, table)) {
+        if (!table.getMethods().contains(methodName) || isClassReference(caller, table) || table.getImports().contains(typeUtils.getExprType(caller).getName())) {
             return null;
         }
 
@@ -96,7 +97,6 @@ public class TypeChecking extends AnalysisVisitor {
                 return null;
             }
         } else {
-            // TODO: Not taking into account imported method calls
             if (expectedSize != passedArgs.size()) {
                 addReport(Report.newError(
                         Stage.SEMANTIC,

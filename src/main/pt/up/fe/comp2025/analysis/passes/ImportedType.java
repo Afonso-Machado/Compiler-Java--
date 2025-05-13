@@ -15,8 +15,38 @@ public class ImportedType extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(Kind.VAR_DECL, this::visitVarDecl);
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
+        addVisit(Kind.PARAM, this::visitParam);
     }
 
+    private Void visitParam(JmmNode param, SymbolTable table) {
+        TypeUtils typeUtils = new TypeUtils(table);
+        System.out.println(param.getChild(0));
+
+        Type paramType = TypeUtils.convertType(param.getObject("typeNode", JmmNode.class));
+
+        // Only concerned with types related to Classes
+        if (!paramType.getName().equals("int") && !paramType.getName().equals("boolean") && !paramType.getName().equals("void")) {
+            // Check if var type is the defined class
+            if (paramType.getName().equals(table.getClassName())) return null;
+
+            // Check if var type is String (implicitly imported)
+            if (paramType.getName().equals("String")) return null;
+
+            // If class type is not imported then throw an error
+            if (!table.getImports().contains(paramType.getName())) {
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        Integer.parseInt(param.get("lineStart")),
+                        Integer.parseInt(param.get("colStart")),
+                        String.format("Undeclared type '%s', probably missing import", paramType.getName()),
+                        null
+                ));
+            }
+        }
+
+
+        return null;
+    }
     private Void visitVarDecl(JmmNode node, SymbolTable table){
         TypeUtils typeUtils = new TypeUtils(table);
         Type varType = TypeUtils.convertType(node.getObject("typeNode", JmmNode.class));

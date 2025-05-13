@@ -274,9 +274,19 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             computation.append(code).append(SPACE)
                     .append(ASSIGN).append(ollirType).append(SPACE);
         }
+        JmmNode method_of_caller = null;
 
-        // TODO: Static verification is wrong
-        if(node.getBoolean("isStatic", false)){
+        if(!table.getImports().contains(types.getExprType(callerNode).getName())){
+            JmmNode current_class = node.getAncestor(CLASS_DECL).get();
+            for(JmmNode method : current_class.getChildren(METHOD_DECL)){
+                if(method.get("name").equals(methodName)){
+                    method_of_caller = method;
+                }
+            }
+
+        }
+        //
+        if(method_of_caller != null &&  method_of_caller.getBoolean("isStatic",true)){
             computation.append(INVOKE_STATIC);
             computation.append('(' + table.getClassName() + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
         }
