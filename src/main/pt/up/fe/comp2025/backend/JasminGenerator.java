@@ -1,14 +1,10 @@
 package pt.up.fe.comp2025.backend;
 
-import org.specs.comp.ollir.ClassUnit;
-import org.specs.comp.ollir.LiteralElement;
-import org.specs.comp.ollir.Method;
-import org.specs.comp.ollir.Operand;
-import org.specs.comp.ollir.inst.AssignInstruction;
-import org.specs.comp.ollir.inst.BinaryOpInstruction;
-import org.specs.comp.ollir.inst.ReturnInstruction;
-import org.specs.comp.ollir.inst.SingleOpInstruction;
+import org.specs.comp.ollir.*;
+import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
+import org.specs.comp.ollir.type.ClassKind;
+import org.specs.comp.ollir.type.ClassType;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.specs.util.classmap.FunctionClassMap;
@@ -28,6 +24,8 @@ public class JasminGenerator {
 
     private static final String NL = "\n";
     private static final String TAB = "   ";
+
+    private static final String FIELD = ".field ";
 
     private final OllirResult ollirResult;
 
@@ -59,13 +57,15 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        generators.put(CallInstruction.class, this::generateCall);
+        //TODO::Add more instructions - at least arrayOperand and methodCall
     }
 
     private String apply(TreeNode node) {
         var code = new StringBuilder();
 
         // Print the corresponding OLLIR code as a comment
-        //code.append("; ").append(node).append(NL);
+        code.append("; ").append(node.getClass().getName()).append(NL);
 
         code.append(generators.apply(node));
 
@@ -78,7 +78,6 @@ public class JasminGenerator {
     }
 
     public String build() {
-
         // This way, build is idempotent
         if (code == null) {
             code = apply(ollirResult.getOllirClass());
@@ -96,11 +95,18 @@ public class JasminGenerator {
         var className = ollirResult.getOllirClass().getClassName();
         code.append(".class ").append(className).append(NL).append(NL);
 
-        // TODO: When you support 'extends', this must be updated
-        var fullSuperClass = "java/lang/Object";
+        var fullSuperClass = classUnit.getSuperClass() != null ? classUnit.getSuperClass() : "java/lang/Object";
 
         code.append(".super ").append(fullSuperClass).append(NL);
 
+        // generate class fields
+        for (var field : classUnit.getFields()) {
+            code.append(FIELD).append(types.getModifier(field.getFieldAccessModifier()))
+                    .append("'" +  field.getFieldName() + "' ")
+                    .append(types.toJasminType(field.getFieldType()))
+                    .append(NL);
+
+        }
         // generate a single constructor method
         var defaultConstructor = """
                 ;default constructor
@@ -128,9 +134,8 @@ public class JasminGenerator {
         return code.toString();
     }
 
-
     private String generateMethod(Method method) {
-        //System.out.println("STARTING METHOD " + method.getMethodName());
+        System.out.println("STARTING METHOD " + method.getMethodName());
         // set method
         currentMethod = method;
 
@@ -140,14 +145,16 @@ public class JasminGenerator {
         var modifier = types.getModifier(method.getMethodAccessModifier());
 
         var methodName = method.getMethodName();
+        StringBuilder params = new StringBuilder();
 
-        // TODO: Hardcoded param types and return type, needs to be expanded
-        var params = "I";
-        var returnType = "I";
+        for(var param : method.getParams()) {
+            params.append(types.toJasminType(param.getType()));
+        }
+
+        var returnType = types.toJasminType(method.getReturnType());
 
         code.append("\n.method ").append(modifier)
-                .append(methodName)
-                .append("(" + params + ")" + returnType).append(NL);
+                .append(methodName).append("(").append(params).append(")").append(returnType).append(NL);
 
         // Add limits
         code.append(TAB).append(".limit stack 99").append(NL);
@@ -170,7 +177,7 @@ public class JasminGenerator {
 
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
-
+        System.out.println("ASSIGNING " + assign.getDest() + " = " + assign.getRhs().toString());
         // generate code for loading what's on the right
         code.append(apply(assign.getRhs()));
 
@@ -196,17 +203,85 @@ public class JasminGenerator {
     private String generateSingleOp(SingleOpInstruction singleOp) {
         return apply(singleOp.getSingleOperand());
     }
+    private String generateCall(CallInstruction callInstruction) {
+        var code = new StringBuilder();
+
+        //if it is a virtual call i have to load the object reference
+        if(callInstruction.getInvocationKind().toLowerCase().equals("invokevirtual")){
+            code.append(apply(callInstruction.getCaller()));
+        }
+
+        //Deal with params
+        String params = "";
+        for(var param : callInstruction.getArguments()) {
+            code.append(apply(param));
+            params += types.toJasminType(param.getType());
+        }
+        //
+        System.out.println("CALLER " + ((Element) callInstruction.getCaller()).getType());
+
+        String classType;
+        if(ClassType.is(callInstruction.getCaller().getType(), ClassKind.CLASS)){ //if it is a class calling directly
+             classType = ((Operand) callInstruction.getCaller()).getName();
+        }
+        else{ //if it is an object
+            classType = ((ClassType) callInstruction.getCaller().getType()).getName();
+        }
+        code.append(callInstruction.getInvocationKind().toLowerCase())
+                .append(' ')
+                .append(classType)
+                .append('/')
+                .append(((LiteralElement) callInstruction.getMethodName()).getLiteral() + "(" + params +")")
+                .append(types.toJasminType(callInstruction.getReturnType())).append(NL);
+
+
+        return code.toString();
+    }
 
     private String generateLiteral(LiteralElement literal) {
-        return "ldc " + literal.getLiteral() + NL;
+
+        StringBuilder code = new StringBuilder();
+        int intValue = Integer.parseInt(literal.getLiteral());
+
+        if (intValue >= -1 && intValue <= 5) {
+            code.append( "iconst_" + (intValue == -1 ? "m1" : intValue));
+        } else if (intValue >= -128 && intValue <= 127) {
+            code.append("bipush " + intValue);
+        } else if (intValue >= -32768 && intValue <= 32767) {
+            code.append( "sipush " + intValue);
+        } else {
+            code.append("ldc " + intValue);
+        }
+
+        code.append(NL);
+        return code.toString();
+
     }
 
     private String generateOperand(Operand operand) {
         // get register
-        var reg = currentMethod.getVarTable().get(operand.getName());
 
-        // TODO: Hardcoded for int type, needs to be expanded
-        return "iload " + reg.getVirtualReg() + NL;
+        StringBuilder code = new StringBuilder();
+        String varName = operand.getName();
+        String varType = types.toJasminType(operand.getType());
+
+        if(varType.equals("I")) code.append( "i");
+        else code.append("a");
+
+        int regNumber = currentMethod.getVarTable().get(varName).getVirtualReg();
+        if(regNumber < 4){
+            code.append( "load_" + regNumber);
+        }
+        else {
+            code.append("load " + regNumber);
+        }
+        if(operand instanceof ArrayOperand arrayOperand){
+            code.append(apply(arrayOperand.getIndexOperands().get(0)));
+            code.append("iaload");
+        }
+
+        code.append(NL);
+        return code.toString();
     }
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
@@ -216,13 +291,15 @@ public class JasminGenerator {
         code.append(apply(binaryOp.getLeftOperand()));
         code.append(apply(binaryOp.getRightOperand()));
 
-        // TODO: Hardcoded for int type, needs to be expanded
+        // TODO: Hardcoded for int type, needs to be expanded <------ não percebo como pode haver tipos diferentes destes
         var typePrefix = "i";
 
         // apply operation
         var op = switch (binaryOp.getOperation().getOpType()) {
             case ADD -> "add";
             case MUL -> "mul";
+            case SUB -> "sub";
+            case DIV -> "div";
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
@@ -232,10 +309,22 @@ public class JasminGenerator {
     }
 
     private String generateReturn(ReturnInstruction returnInst) {
-        var code = new StringBuilder();
 
-        // TODO: Hardcoded for int type, needs to be expanded
-        code.append("ireturn").append(NL);
+        var code = new StringBuilder();
+        var returnType = types.toJasminType(currentMethod.getReturnType());
+        if(returnType.equals("V")) {
+            code.append("return").append(NL);
+            return code.toString();
+        }
+        code.append(apply(returnInst.getOperand().get()));
+
+
+        // load value to return
+        if(returnType.equals("I")) {
+            code.append("ireturn").append(NL);
+        } else {
+            code.append("areturn").append(NL);
+        }
 
         return code.toString();
     }

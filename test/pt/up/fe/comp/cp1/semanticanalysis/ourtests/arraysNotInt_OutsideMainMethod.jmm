@@ -1,0 +1,4 @@
+class RegAlloc {
+    a[] tomas;
+
+}

@@ -72,7 +72,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     }
 
     private OllirExprResult visitArrayAccess(JmmNode node, Void unused){
-
+        //TODO::if it is a direct acess no need to create a new temp
         StringBuilder computation = new StringBuilder();
 
         // Code to compute Index Expression

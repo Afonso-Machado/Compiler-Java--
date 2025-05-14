@@ -24,4 +24,22 @@ public class JasminUtils {
                 accessModifier.name().toLowerCase() + " " :
                 "";
     }
+
+    public String toJasminType(Type type) {
+        String typeName = type.toString();
+
+        switch (typeName) {
+            case "INT32" -> typeName = "I";
+            case "BOOLEAN" -> typeName = "Z";
+            case "VOID" -> typeName = "V";
+            case "STRING" -> typeName = "Ljava/lang/String;";
+            case "STRING[]" -> typeName = "[Ljava/lang/String;";
+            case "INT32[]" -> typeName = "[I";
+            default -> typeName = "L" + ((ClassType) type).getName() + ";"; //default OBJECTREF type
+        }
+
+        return typeName;
+
+    }
+
 }

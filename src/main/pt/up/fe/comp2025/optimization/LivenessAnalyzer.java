@@ -133,11 +133,13 @@ public class LivenessAnalyzer {
                 break;
 
         }
+        System.out.println("DEF: " + def);
+        System.out.println("USE: " + use);
 
     }
 
     private void collectUses(Instruction inst, Set<String> use) {
-
+        System.out.println("COLLECTING USES FOR " + inst);
         switch (inst.getInstType()) {
 
 
@@ -166,10 +168,21 @@ public class LivenessAnalyzer {
 
             case NOPER:
                 SingleOpInstruction singleInst = (SingleOpInstruction) inst;
+
                 if (singleInst.getSingleOperand() instanceof Operand op) {
+
                     if (!op.getName().equals("this") && !isParameter(op.getName())) {
                         use.add(op.getName());
                     }
+                }
+                if (singleInst.getSingleOperand() instanceof ArrayOperand op) {
+
+                    if(op.getIndexOperands().get(0) instanceof Operand indexOp) {
+                        if (!indexOp.getName().equals("this") && !isParameter(indexOp.getName())) {
+                            use.add(indexOp.getName());
+                        }
+                    }
+
                 }
                 break;
 

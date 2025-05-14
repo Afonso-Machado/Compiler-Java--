@@ -371,7 +371,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         // Get every parameter
         List<String> parameters = table.getParameters(currentMethod).stream()
                 .map(Symbol::getName).toList();
-
         // Compute Right Hand Side expression
         OllirExprResult rhs = exprVisitor.visit(node.getChild(1));
         code.append(rhs.getComputation());

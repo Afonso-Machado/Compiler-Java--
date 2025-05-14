@@ -1,9 +1,16 @@
 import A;
 class RegAlloc extends A{
 
-int foo(gsgssgssgsg a, sdgsdgdgsgdgds b){
 
+    int foo(){
+        int[] a;
+        int b;
+        int c;
+        c = a[3];
         return 0;
-}
+    }
+
+
+
 
 }
