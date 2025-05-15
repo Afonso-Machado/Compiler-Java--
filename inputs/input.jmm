@@ -1,18 +1,17 @@
+import io;
+
 class Test {
 
-    int intField;
-
-    public static void main(String[] args) {
+    public int[] func4(){
+                int[] k;
+                k = new int[1];
+                return k;
     }
 
+	public static void main(String[] args) {
+    	Test test;
+		test = new Test();
+	}
 
-    public int foo() {
-        int a;
-        int[] d;
-        a = d[3];
-        intField = 10;
-        a = intField;
 
-        return a;
-    }
 }

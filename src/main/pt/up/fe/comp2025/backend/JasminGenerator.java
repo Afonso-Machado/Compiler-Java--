@@ -60,6 +60,7 @@ public class JasminGenerator {
         generators.put(CallInstruction.class, this::generateCall);
         generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(GetFieldInstruction.class, this::generateGetField);
+        generators.put(NewInstruction.class, this::generateNew);
 
     }
 
@@ -139,7 +140,6 @@ public class JasminGenerator {
     private String generatePutField(PutFieldInstruction putField) {
         var code = new StringBuilder();
         var fieldname = putField.getField().getName();
-        System.out.println("P:" + fieldname);
         // load object reference
         code.append("aload_0").append(NL);
 
@@ -175,7 +175,6 @@ public class JasminGenerator {
     }
 
     private String generateMethod(Method method) {
-        System.out.println("STARTING METHOD " + method.getMethodName());
         // set method
         currentMethod = method;
 
@@ -201,7 +200,7 @@ public class JasminGenerator {
         code.append(TAB).append(".limit locals 99").append(NL);
 
         for (var inst : method.getInstructions()) {
-            System.out.println("INSTRUCTION " + inst);
+            System.out.println("Generating instruction " + inst);
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 
@@ -216,10 +215,25 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String generateNew(NewInstruction newInst) {
+        var code = new StringBuilder();
+        System.out.println("Generating new " + newInst);
+        if(newInst.getOperands().size() > 1) {
+            code.append(apply(newInst.getOperands().get(1)));
+            code.append("newarray int").append(NL);
+        }
+        else {
+            code.append("new ").append(((Operand) newInst.getOperands().get(0)).getName()).append(NL);
+
+        }
+
+        return code.toString();
+    }
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
-        System.out.println("ASSIGNING " + assign.getDest() + " = " + assign.getRhs().toString());
         // generate code for loading what's on the right
+
+
         code.append(apply(assign.getRhs()));
 
         // store value in the stack in destination
@@ -228,15 +242,24 @@ public class JasminGenerator {
         if (!(lhs instanceof Operand)) {
             throw new NotImplementedException(lhs.getClass());
         }
-
+        //TODO::ArrayAssignments!!!!!
         var operand = (Operand) lhs;
 
         // get register
         var reg = currentMethod.getVarTable().get(operand.getName());
+        if(types.toJasminType(assign.getTypeOfAssign()).equals("I") || types.toJasminType(assign.getDest().getType()).equals("Z")) {
+            code.append("istore");
+        } else {
+            code.append("astore");
+        }
 
 
-        // TODO: Hardcoded for int type, needs to be expanded
-        code.append("istore ").append(reg.getVirtualReg()).append(NL);
+        if(reg.getVirtualReg() < 4){
+            code.append("_" + reg.getVirtualReg());
+        }
+        else {
+            code.append(" " + reg.getVirtualReg());
+        }
 
         return code.toString();
     }
@@ -259,7 +282,6 @@ public class JasminGenerator {
             params += types.toJasminType(param.getType());
         }
         //
-        System.out.println("CALLER " + ((Element) callInstruction.getCaller()).getType());
 
         String classType;
         if(ClassType.is(callInstruction.getCaller().getType(), ClassKind.CLASS)){ //if it is a class calling directly
@@ -268,7 +290,8 @@ public class JasminGenerator {
         else{ //if it is an object
             classType = ((ClassType) callInstruction.getCaller().getType()).getName();
         }
-        code.append(callInstruction.getInvocationKind().toLowerCase())
+        var InvocationKind = callInstruction.getInvocationKind().toLowerCase().equals("invokespecial") ? "invokenonvirtual" : callInstruction.getInvocationKind().toLowerCase();
+        code.append(InvocationKind)
                 .append(' ')
                 .append(classType)
                 .append('/')
@@ -316,6 +339,7 @@ public class JasminGenerator {
         else {
             code.append("load " + regNumber);
         }
+
         if(operand instanceof ArrayOperand arrayOperand){
             code.append(apply(arrayOperand.getIndexOperands().get(0)));
             code.append("iaload");
