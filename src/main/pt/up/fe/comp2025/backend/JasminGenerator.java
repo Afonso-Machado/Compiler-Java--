@@ -58,7 +58,9 @@ public class JasminGenerator {
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
         generators.put(CallInstruction.class, this::generateCall);
-        //TODO::Add more instructions - at least arrayOperand and methodCall
+        generators.put(PutFieldInstruction.class, this::generatePutField);
+        generators.put(GetFieldInstruction.class, this::generateGetField);
+
     }
 
     private String apply(TreeNode node) {
@@ -134,6 +136,44 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String generatePutField(PutFieldInstruction putField) {
+        var code = new StringBuilder();
+        var fieldname = putField.getField().getName();
+        System.out.println("P:" + fieldname);
+        // load object reference
+        code.append("aload_0").append(NL);
+
+        // load value to store
+        code.append(apply(putField.getValue()));
+        code.append("putfield ")
+                .append(ollirResult.getOllirClass().getClassName())
+                .append("/")
+                .append(fieldname)
+                .append(" ")
+                .append(types.toJasminType(putField.getField().getType()));
+        code.append(NL);
+
+        return code.toString();
+    }
+
+    private String generateGetField(GetFieldInstruction getField) {
+        var code = new StringBuilder();
+        var fieldname = getField.getField().getName();
+        // load object reference
+        code.append("aload_0").append(NL);
+
+        // load value to store
+        code.append("getfield ")
+                .append(ollirResult.getOllirClass().getClassName())
+                .append("/")
+                .append(fieldname)
+                .append(" ")
+                .append(types.toJasminType(getField.getField().getType()));
+        code.append(NL);
+
+        return code.toString();
+    }
+
     private String generateMethod(Method method) {
         System.out.println("STARTING METHOD " + method.getMethodName());
         // set method
@@ -161,6 +201,7 @@ public class JasminGenerator {
         code.append(TAB).append(".limit locals 99").append(NL);
 
         for (var inst : method.getInstructions()) {
+            System.out.println("INSTRUCTION " + inst);
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 

@@ -1,16 +1,18 @@
-import A;
-class RegAlloc extends A{
+class Test {
 
+    int intField;
 
-    int foo(){
-        int[] a;
-        int b;
-        int c;
-        c = a[3];
-        return 0;
+    public static void main(String[] args) {
     }
 
 
+    public int foo() {
+        int a;
+        int[] d;
+        a = d[3];
+        intField = 10;
+        a = intField;
 
-
+        return a;
+    }
 }
