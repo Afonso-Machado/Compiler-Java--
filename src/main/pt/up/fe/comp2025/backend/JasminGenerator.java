@@ -7,6 +7,7 @@ import org.specs.comp.ollir.type.ClassKind;
 import org.specs.comp.ollir.type.ClassType;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
+import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.specs.util.classmap.FunctionClassMap;
 import pt.up.fe.specs.util.exceptions.NotImplementedException;
 import pt.up.fe.specs.util.utilities.StringLines;
@@ -28,6 +29,8 @@ public class JasminGenerator {
     private static final String FIELD = ".field ";
 
     private final OllirResult ollirResult;
+
+    private int labelCounter = 0;
 
     List<Report> reports;
 
@@ -61,6 +64,10 @@ public class JasminGenerator {
         generators.put(PutFieldInstruction.class, this::generatePutField);
         generators.put(GetFieldInstruction.class, this::generateGetField);
         generators.put(NewInstruction.class, this::generateNew);
+        generators.put(CondBranchInstruction.class, this::generateCondBranch);
+        generators.put(GotoInstruction.class, this::generateGoto);
+        generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
+
 
     }
 
@@ -177,7 +184,7 @@ public class JasminGenerator {
     private String generateMethod(Method method) {
         // set method
         currentMethod = method;
-
+        labelCounter = 0;
         var code = new StringBuilder();
 
         // calculate modifier
@@ -192,15 +199,19 @@ public class JasminGenerator {
 
         var returnType = types.toJasminType(method.getReturnType());
 
-        code.append("\n.method ").append(modifier)
-                .append(methodName).append("(").append(params).append(")").append(returnType).append(NL);
+
+
+        code.append("\n.method ").append(modifier);
+
+        if(method.isStaticMethod()) code.append("static ");
+
+        code.append(methodName).append("(").append(params).append(")").append(returnType).append(NL);
 
         // Add limits
         code.append(TAB).append(".limit stack 99").append(NL);
         code.append(TAB).append(".limit locals 99").append(NL);
-
         for (var inst : method.getInstructions()) {
-            System.out.println("Generating instruction " + inst);
+            if(method.getLabels(inst).size() > 0)code.append(method.getLabels(inst).get(0) + ":").append(NL);
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 
@@ -267,6 +278,15 @@ public class JasminGenerator {
     private String generateSingleOp(SingleOpInstruction singleOp) {
         return apply(singleOp.getSingleOperand());
     }
+    private String generateUnaryOp(UnaryOpInstruction unaryOp) {
+        var code = new StringBuilder();
+        System.out.println("Generating unary op " + unaryOp);
+        code.append(apply(unaryOp.getOperand()));
+        code.append("iconst_1").append(NL);
+        code.append("ixor").append(NL);
+
+        return code.toString();
+    }
     private String generateCall(CallInstruction callInstruction) {
         var code = new StringBuilder();
 
@@ -329,7 +349,7 @@ public class JasminGenerator {
         String varName = operand.getName();
         String varType = types.toJasminType(operand.getType());
 
-        if(varType.equals("I")) code.append( "i");
+        if(varType.equals("I") || varType.equals("Z")) code.append( "i");
         else code.append("a");
 
         int regNumber = currentMethod.getVarTable().get(varName).getVirtualReg();
@@ -357,18 +377,53 @@ public class JasminGenerator {
         code.append(apply(binaryOp.getRightOperand()));
 
         // TODO: Hardcoded for int type, needs to be expanded <------ não percebo como pode haver tipos diferentes destes
-        var typePrefix = "i";
-
         // apply operation
         var op = switch (binaryOp.getOperation().getOpType()) {
-            case ADD -> "add";
-            case MUL -> "mul";
-            case SUB -> "sub";
-            case DIV -> "div";
+            case ADD -> "iadd";
+            case MUL -> "imul";
+            case SUB -> "isub";
+            case DIV -> "idiv";
+            case LTH -> "if_icmplt";
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
-        code.append(typePrefix + op).append(NL);
+
+        //case of LTH
+        if (binaryOp.getOperation().getOpType().equals(OperationType.LTH)) {
+            code.append(op);
+            code.append(" j_true_").append(labelCounter).append(NL);
+            code.append("iconst_0").append(NL);
+            code.append("goto j_end").append(labelCounter).append(NL);
+            code.append("j_true_").append(labelCounter + ":").append(NL);
+            code.append("iconst_1").append(NL);
+            code.append("j_end").append(labelCounter).append(":").append(NL);
+            labelCounter++;
+        }
+        else {
+            code.append(op).append(NL);
+        }
+
+        return code.toString();
+    }
+    private String generateGoto(GotoInstruction gotoInst) {
+        var code = new StringBuilder();
+        code.append("goto ");
+        code.append(gotoInst.getLabel());
+        code.append(NL);
+
+        return code.toString();
+    }
+    private String generateCondBranch(CondBranchInstruction condBranch) {
+        var code = new StringBuilder();
+        System.out.println("Generating cond branch " + apply(condBranch.getCondition()));
+        // load value to compare
+        code.append(apply(condBranch.getCondition()));
+
+        code.append("ifne ");
+        code.append(condBranch.getLabel());
+        code.append(NL);
+
+
 
         return code.toString();
     }

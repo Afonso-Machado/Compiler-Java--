@@ -133,13 +133,11 @@ public class LivenessAnalyzer {
                 break;
 
         }
-        System.out.println("DEF: " + def);
-        System.out.println("USE: " + use);
+
 
     }
 
     private void collectUses(Instruction inst, Set<String> use) {
-        System.out.println("COLLECTING USES FOR " + inst);
         switch (inst.getInstType()) {
 
 
