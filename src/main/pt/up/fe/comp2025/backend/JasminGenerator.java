@@ -13,7 +13,9 @@ import pt.up.fe.specs.util.exceptions.NotImplementedException;
 import pt.up.fe.specs.util.utilities.StringLines;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -31,6 +33,13 @@ public class JasminGenerator {
     private final OllirResult ollirResult;
 
     private int labelCounter = 0;
+
+    private int limit_locals;
+    private int limit_stack;
+    private int stack_size;
+
+    private Set<String> initializedArrays;
+
 
     List<Report> reports;
 
@@ -67,6 +76,9 @@ public class JasminGenerator {
         generators.put(CondBranchInstruction.class, this::generateCondBranch);
         generators.put(GotoInstruction.class, this::generateGoto);
         generators.put(UnaryOpInstruction.class, this::generateUnaryOp);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
+        generators.put(ArrayOperand.class, this::generateArrayOperand);
+
 
 
     }
@@ -149,7 +161,7 @@ public class JasminGenerator {
         var fieldname = putField.getField().getName();
         // load object reference
         code.append("aload_0").append(NL);
-
+        stack_size++;
         // load value to store
         code.append(apply(putField.getValue()));
         code.append("putfield ")
@@ -159,7 +171,11 @@ public class JasminGenerator {
                 .append(" ")
                 .append(types.toJasminType(putField.getField().getType()));
         code.append(NL);
+        if(stack_size > limit_stack) {
+            limit_stack = stack_size;
 
+        }
+        stack_size = 0;
         return code.toString();
     }
 
@@ -168,7 +184,7 @@ public class JasminGenerator {
         var fieldname = getField.getField().getName();
         // load object reference
         code.append("aload_0").append(NL);
-
+        stack_size++;
         // load value to store
         code.append("getfield ")
                 .append(ollirResult.getOllirClass().getClassName())
@@ -185,6 +201,18 @@ public class JasminGenerator {
         // set method
         currentMethod = method;
         labelCounter = 0;
+        initializedArrays = new HashSet<>();
+        method.getVarTable().values().forEach(
+                var -> {
+                    if (var.getVirtualReg() > limit_locals) {
+                        limit_locals = var.getVirtualReg() + 1;
+                    }
+                }
+        );
+        limit_stack = 0;
+        stack_size = 0;
+
+
         var code = new StringBuilder();
 
         // calculate modifier
@@ -207,17 +235,21 @@ public class JasminGenerator {
 
         code.append(methodName).append("(").append(params).append(")").append(returnType).append(NL);
 
-        // Add limits
-        code.append(TAB).append(".limit stack 99").append(NL);
-        code.append(TAB).append(".limit locals 99").append(NL);
+
+        var instructionCode = new StringBuilder();
         for (var inst : method.getInstructions()) {
-            if(method.getLabels(inst).size() > 0)code.append(method.getLabels(inst).get(0) + ":").append(NL);
+
+            if(method.getLabels(inst).size() > 0)instructionCode.append(method.getLabels(inst).get(0) + ":").append(NL);
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 
-            code.append(instCode);
+            instructionCode.append(instCode);
+            //TODO::pop need to do pop in useless calls!!
         }
-
+        // Add limits
+        code.append(TAB).append(".limit stack 99").append(NL);
+        code.append(TAB).append(".limit locals 99").append(NL);
+        code.append(instructionCode);
         code.append(".end method\n");
 
         // unset method
@@ -225,7 +257,14 @@ public class JasminGenerator {
         //System.out.println("ENDING METHOD " + method.getMethodName());
         return code.toString();
     }
+    private String generateArrayLength(ArrayLengthInstruction arrayLength) {
+        var code = new StringBuilder();
+        System.out.println("Generating array length " + arrayLength.getCaller());
+        code.append(apply(arrayLength.getCaller()));
+        code.append("arraylength").append(NL);
 
+        return code.toString();
+    }
     private String generateNew(NewInstruction newInst) {
         var code = new StringBuilder();
         System.out.println("Generating new " + newInst);
@@ -243,35 +282,64 @@ public class JasminGenerator {
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
         // generate code for loading what's on the right
-
-
-        code.append(apply(assign.getRhs()));
-
         // store value in the stack in destination
         var lhs = assign.getDest();
 
         if (!(lhs instanceof Operand)) {
             throw new NotImplementedException(lhs.getClass());
         }
-        //TODO::ArrayAssignments!!!!!
+
         var operand = (Operand) lhs;
 
-        // get register
-        var reg = currentMethod.getVarTable().get(operand.getName());
-        if(types.toJasminType(assign.getTypeOfAssign()).equals("I") || types.toJasminType(assign.getDest().getType()).equals("Z")) {
-            code.append("istore");
-        } else {
-            code.append("astore");
+
+        if(types.toJasminType(lhs.getType()).equals("[I") && assign.getRhs() instanceof NewInstruction) {
+            initializedArrays.add(((Operand) lhs).getName());
+        }
+        if(types.toJasminType(lhs.getType()).equals("[I") && assign.getRhs() instanceof SingleOpInstruction) {
+            initializedArrays.add(((Operand) lhs).getName());
         }
 
-
-        if(reg.getVirtualReg() < 4){
-            code.append("_" + reg.getVirtualReg());
+        if(lhs instanceof ArrayOperand arrayOperand) {
+            if(initializedArrays.contains(arrayOperand.getName())){
+                code.append("aload");
+            }
+            else {
+                code.append("iload");
+            }
+            int regNumber = currentMethod.getVarTable().get(arrayOperand.getName()).getVirtualReg();
+            if(regNumber < 4){
+                code.append( "_" + regNumber);
+            }
+            else {
+                code.append(" " + regNumber);
+            }
+            stack_size++;
+            code.append(NL).append(apply(arrayOperand.getIndexOperands().get(0)));
+            code.append(apply(assign.getRhs()));
+            code.append("iastore").append(NL);
         }
         else {
-            code.append(" " + reg.getVirtualReg());
-        }
+            code.append(apply(assign.getRhs()));
+            // get register
+            var reg = currentMethod.getVarTable().get(operand.getName());
+            if (types.toJasminType(assign.getTypeOfAssign()).equals("I") || types.toJasminType(assign.getDest().getType()).equals("Z")) {
+                code.append("istore");
+            } else {
+                code.append("astore");
+            }
 
+
+            if (reg.getVirtualReg() < 4) {
+                code.append("_" + reg.getVirtualReg());
+            } else {
+                code.append(" " + reg.getVirtualReg());
+            }
+        }
+        if(stack_size > limit_stack) {
+            limit_stack = stack_size;
+
+        }
+        stack_size = 0;
         return code.toString();
     }
 
@@ -291,7 +359,7 @@ public class JasminGenerator {
         var code = new StringBuilder();
 
         //if it is a virtual call i have to load the object reference
-        if(callInstruction.getInvocationKind().toLowerCase().equals("invokevirtual")){
+        if(!callInstruction.getInvocationKind().toLowerCase().equals("invokestatic")){
             code.append(apply(callInstruction.getCaller()));
         }
 
@@ -338,6 +406,7 @@ public class JasminGenerator {
         }
 
         code.append(NL);
+        stack_size++;
         return code.toString();
 
     }
@@ -360,12 +429,35 @@ public class JasminGenerator {
             code.append("load " + regNumber);
         }
 
-        if(operand instanceof ArrayOperand arrayOperand){
-            code.append(apply(arrayOperand.getIndexOperands().get(0)));
-            code.append("iaload");
+        code.append(NL);
+        stack_size++;
+        return code.toString();
+    }
+    private String generateArrayOperand(ArrayOperand arrayOperand) {
+        System.out.println("Generating array operand " + arrayOperand);
+        StringBuilder code = new StringBuilder();
+        String varName = arrayOperand.getName();
+        System.out.println("Type:" + arrayOperand.getType());
+        if(initializedArrays.contains(varName)){
+            code.append("aload");
         }
+        else {
+            code.append("iload");
+        }
+        stack_size++;
+        int regNumber = currentMethod.getVarTable().get(varName).getVirtualReg();
+        if(regNumber < 4){
+            code.append( "_" + regNumber);
+        }
+        else {
+            code.append(" " + regNumber);
+        }
+        code.append(NL);
+        code.append(apply(arrayOperand.getIndexOperands().get(0)));
+        code.append("iaload");
 
         code.append(NL);
+        stack_size++;
         return code.toString();
     }
 
@@ -376,7 +468,6 @@ public class JasminGenerator {
         code.append(apply(binaryOp.getLeftOperand()));
         code.append(apply(binaryOp.getRightOperand()));
 
-        // TODO: Hardcoded for int type, needs to be expanded <------ não percebo como pode haver tipos diferentes destes
         // apply operation
         var op = switch (binaryOp.getOperation().getOpType()) {
             case ADD -> "iadd";
@@ -384,18 +475,38 @@ public class JasminGenerator {
             case SUB -> "isub";
             case DIV -> "idiv";
             case LTH -> "if_icmplt";
+            case GTE -> "if_icmpge";
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
 
 
         //case of LTH
-        if (binaryOp.getOperation().getOpType().equals(OperationType.LTH)) {
+        if (binaryOp.getOperation().getOpType().equals(OperationType.LTH) ||
+                binaryOp.getOperation().getOpType().equals(OperationType.GTE)) {
+            if(stack_size > limit_stack) {
+                limit_stack = stack_size;
+            }
+            stack_size = 0;
             code.append(op);
             code.append(" j_true_").append(labelCounter).append(NL);
             code.append("iconst_0").append(NL);
+            stack_size++;
+            if(stack_size > limit_stack) {
+                limit_stack = stack_size;
+            }
+            stack_size = 0;
             code.append("goto j_end").append(labelCounter).append(NL);
+            if(stack_size > limit_stack) {
+                limit_stack = stack_size;
+            }
+            stack_size = 0;
             code.append("j_true_").append(labelCounter + ":").append(NL);
             code.append("iconst_1").append(NL);
+            stack_size++;
+            if(stack_size > limit_stack) {
+                limit_stack = stack_size;
+            }
+            stack_size = 0;
             code.append("j_end").append(labelCounter).append(":").append(NL);
             labelCounter++;
         }
@@ -410,7 +521,10 @@ public class JasminGenerator {
         code.append("goto ");
         code.append(gotoInst.getLabel());
         code.append(NL);
-
+        if(stack_size > limit_stack) {
+            limit_stack = stack_size;
+        }
+        stack_size = 0;
         return code.toString();
     }
     private String generateCondBranch(CondBranchInstruction condBranch) {
@@ -418,7 +532,10 @@ public class JasminGenerator {
         System.out.println("Generating cond branch " + apply(condBranch.getCondition()));
         // load value to compare
         code.append(apply(condBranch.getCondition()));
-
+        if(stack_size > limit_stack) {
+            limit_stack = stack_size;
+        }
+        stack_size = 0;
         code.append("ifne ");
         code.append(condBranch.getLabel());
         code.append(NL);
@@ -445,7 +562,11 @@ public class JasminGenerator {
         } else {
             code.append("areturn").append(NL);
         }
+        if(stack_size > limit_stack) {
+            limit_stack = stack_size;
 
+        }
+        stack_size = 0;
         return code.toString();
     }
 }
