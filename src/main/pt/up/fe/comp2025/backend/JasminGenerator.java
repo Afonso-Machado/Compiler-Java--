@@ -244,7 +244,17 @@ public class JasminGenerator {
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
 
             instructionCode.append(instCode);
-            //TODO::pop need to do pop in useless calls!!
+            if(inst instanceof CallInstruction callInstruction){
+                String classType;
+                if(ClassType.is(callInstruction.getCaller().getType(), ClassKind.CLASS)){ //if it is a class calling directly
+                    classType = ((Operand) callInstruction.getCaller()).getName();
+                }
+                else{ //if it is an object
+                    classType = ((ClassType) callInstruction.getCaller().getType()).getName();
+                }
+
+                if(classType.equals(ollirResult.getOllirClass().getClassName()) && !callInstruction.getInvocationKind().toLowerCase().equals("invokespecial")) instructionCode.append("pop").append(NL);
+            }
         }
         // Add limits
         code.append(TAB).append(".limit stack " + limit_stack).append(NL);
