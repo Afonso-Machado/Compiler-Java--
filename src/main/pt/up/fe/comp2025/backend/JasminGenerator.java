@@ -204,7 +204,7 @@ public class JasminGenerator {
         initializedArrays = new HashSet<>();
         method.getVarTable().values().forEach(
                 var -> {
-                    if (var.getVirtualReg() > limit_locals) {
+                    if (var.getVirtualReg() + 1 > limit_locals) {
                         limit_locals = var.getVirtualReg() + 1;
                     }
                 }
@@ -212,7 +212,7 @@ public class JasminGenerator {
         limit_stack = 0;
         stack_size = 0;
 
-
+        System.out.println(method.getVarTable());
         var code = new StringBuilder();
 
         // calculate modifier
@@ -247,8 +247,8 @@ public class JasminGenerator {
             //TODO::pop need to do pop in useless calls!!
         }
         // Add limits
-        code.append(TAB).append(".limit stack 99").append(NL);
-        code.append(TAB).append(".limit locals 99").append(NL);
+        code.append(TAB).append(".limit stack " + limit_stack).append(NL);
+        code.append(TAB).append(".limit locals " + limit_locals).append(NL);
         code.append(instructionCode);
         code.append(".end method\n");
 
@@ -386,7 +386,11 @@ public class JasminGenerator {
                 .append(((LiteralElement) callInstruction.getMethodName()).getLiteral() + "(" + params +")")
                 .append(types.toJasminType(callInstruction.getReturnType())).append(NL);
 
+        if(stack_size > limit_stack) {
+            limit_stack = stack_size;
 
+        }
+        stack_size = 0;
         return code.toString();
     }
 
