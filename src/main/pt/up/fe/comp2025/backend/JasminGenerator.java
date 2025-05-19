@@ -39,6 +39,8 @@ public class JasminGenerator {
     private int stack_size;
 
     private Set<String> initializedArrays;
+    private Set<String> variables_of_rhs_of_add;
+
 
 
     List<Report> reports;
@@ -202,6 +204,7 @@ public class JasminGenerator {
         currentMethod = method;
         labelCounter = 0;
         initializedArrays = new HashSet<>();
+
         method.getVarTable().values().forEach(
                 var -> {
                     if (var.getVirtualReg() + 1 > limit_locals) {
@@ -300,6 +303,38 @@ public class JasminGenerator {
         }
 
         var operand = (Operand) lhs;
+
+
+
+        //check is if it is an increment
+
+        if(assign.getRhs() instanceof BinaryOpInstruction binaryOpInstruction && binaryOpInstruction.getOperation().getOpType().equals(OperationType.ADD)) {
+            if(binaryOpInstruction.getLeftOperand() instanceof Operand leftOperand && binaryOpInstruction.getRightOperand() instanceof LiteralElement rightLiteral) {
+                if(leftOperand.getName().equals(((Operand) lhs).getName())) {
+
+
+                int regNumber = currentMethod.getVarTable().get(leftOperand.getName()).getVirtualReg();
+                code.append("iinc " + regNumber + " " + rightLiteral.getLiteral());
+
+
+                }
+
+            }
+            else if(binaryOpInstruction.getLeftOperand() instanceof LiteralElement leftLiteral && binaryOpInstruction.getRightOperand() instanceof Operand rightOperand) {
+                if(rightOperand.getName().equals(((Operand) lhs).getName())) {
+
+                    //check is the left operand is the same as the lhs
+
+                    int regNumber = currentMethod.getVarTable().get(rightOperand.getName()).getVirtualReg();
+                    code.append("iinc " + regNumber + " " + leftLiteral.getLiteral());
+
+
+                }
+
+            }
+            code.append(NL);
+            return code.toString();
+        }
 
 
         if(types.toJasminType(lhs.getType()).equals("[I") && assign.getRhs() instanceof NewInstruction) {
@@ -477,10 +512,13 @@ public class JasminGenerator {
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
         var code = new StringBuilder();
+        variables_of_rhs_of_add = new HashSet<>();
+
 
         // load values on the left and on the right
         code.append(apply(binaryOp.getLeftOperand()));
-        code.append(apply(binaryOp.getRightOperand()));
+        if(!(binaryOp.getOperation().getOpType().equals(OperationType.LTH) && binaryOp.getRightOperand() instanceof LiteralElement  literalElement && literalElement.getLiteral().equals("0")))
+            code.append(apply(binaryOp.getRightOperand()));
 
         // apply operation
         var op = switch (binaryOp.getOperation().getOpType()) {
@@ -488,7 +526,12 @@ public class JasminGenerator {
             case MUL -> "imul";
             case SUB -> "isub";
             case DIV -> "idiv";
-            case LTH -> "if_icmplt";
+            case LTH -> {
+                if(binaryOp.getRightOperand() instanceof LiteralElement  literalElement && literalElement.getLiteral().equals("0"))
+                    yield "iflt";
+
+                else yield "if_icmplt";
+            }
             case GTE -> "if_icmpge";
             default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
         };
@@ -510,10 +553,6 @@ public class JasminGenerator {
             }
             stack_size = 0;
             code.append("goto j_end").append(labelCounter).append(NL);
-            if(stack_size > limit_stack) {
-                limit_stack = stack_size;
-            }
-            stack_size = 0;
             code.append("j_true_").append(labelCounter + ":").append(NL);
             code.append("iconst_1").append(NL);
             stack_size++;

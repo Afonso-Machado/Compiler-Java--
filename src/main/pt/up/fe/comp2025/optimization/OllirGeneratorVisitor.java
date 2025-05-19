@@ -357,6 +357,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private String visitAssignStmt(JmmNode node, Void unused) {
 
+
+
         StringBuilder code = new StringBuilder();
         String currentMethod = node.getAncestor(METHOD_DECL).get().get("name");
 
@@ -371,6 +373,33 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         // Get every parameter
         List<String> parameters = table.getParameters(currentMethod).stream()
                 .map(Symbol::getName).toList();
+
+
+        JmmNode rhsNode = node.getChild(1);
+
+        if(rhsNode.getKind().equals("BinaryExpr") && !rhsNode.getChild(0).getKind().equals("BinaryExpr") && !rhsNode.getChild(1).getKind().equals("BinaryExpr")) {
+            System.out.println("BINARY EXPR");
+            Type resType = types.getExprType(rhsNode);
+            String resOllirType = ollirTypes.toOllirType(resType);
+            OllirExprResult lhs = exprVisitor.visit(rhsNode.getChild(0));
+            OllirExprResult rhs = exprVisitor.visit(rhsNode.getChild(1));
+
+            String typeString = ollirTypes.toOllirType(types.getExprType(rhsNode));
+            code.append(node.getChild(0).get("name"));
+            code.append(typeString);
+
+
+            // Assignment Code
+            code.append(SPACE);
+            code.append(ASSIGN).append(resOllirType);
+            code.append(SPACE);
+
+            code.append(lhs.getCode()).append(SPACE);
+            code.append(rhsNode.get("op")).append(resOllirType).append(SPACE);
+            code.append(rhs.getCode()).append(END_STMT);
+            return code.toString();
+        }
+
         // Compute Right Hand Side expression
         OllirExprResult rhs = exprVisitor.visit(node.getChild(1));
         code.append(rhs.getComputation());
