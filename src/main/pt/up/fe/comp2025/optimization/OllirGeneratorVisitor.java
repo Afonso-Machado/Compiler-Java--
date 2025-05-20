@@ -333,16 +333,23 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         StringBuilder code = new StringBuilder();
 
-        // Compute index expression
-        OllirExprResult index = exprVisitor.visit(node.getChild(1));
-        code.append(index.getComputation());
+        JmmNode indexNode = node.getChild(1);
 
         // Compute Right Hand Side expression
         OllirExprResult rhs = exprVisitor.visit(node.getChild(2));
         code.append(rhs.getComputation());
 
-        // Compute Array Assignment
-        code.append(node.getChild(0).get("name")).append("[").append(index.getCode()).append("].i32");
+        // If the index is an IntegerLiteral it can be handled without the use of temporaries
+        if (Kind.check(indexNode, INTEGER_LITERAL)) {
+            code.append(node.getChild(0).get("name")).append("[").append(indexNode.get("value")).append(".i32].i32");
+        } else {
+            // Compute index expression
+            OllirExprResult index = exprVisitor.visit(indexNode);
+            code.append(index.getComputation());
+
+            // Compute Array Assignment
+            code.append(node.getChild(0).get("name")).append("[").append(index.getCode()).append("].i32");
+        }
 
         code.append(SPACE);
         code.append(ASSIGN);
@@ -356,7 +363,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     }
 
     private String visitAssignStmt(JmmNode node, Void unused) {
-
 
 
         StringBuilder code = new StringBuilder();
@@ -377,8 +383,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         JmmNode rhsNode = node.getChild(1);
 
-        if(rhsNode.getKind().equals("BinaryExpr") && !rhsNode.getChild(0).getKind().equals("BinaryExpr") && !rhsNode.getChild(1).getKind().equals("BinaryExpr")) {
-            System.out.println("BINARY EXPR");
+        // check if both operands of RHS of an assign are either constants or variables, in order to not create a temp
+        if(rhsNode.getKind().equals("BinaryExpr")
+                && ((rhsNode.getChild(0).getKind().equals("VarRefExpr") && !field_names.contains(rhsNode.getChild(0).get("name"))) || rhsNode.getChild(0).getKind().equals("IntegerLiteral"))
+                && ((rhsNode.getChild(1).getKind().equals("VarRefExpr") && !field_names.contains(rhsNode.getChild(1).get("name"))) || rhsNode.getChild(1).getKind().equals("IntegerLiteral"))
+        ) {
+
             Type resType = types.getExprType(rhsNode);
             String resOllirType = ollirTypes.toOllirType(resType);
             OllirExprResult lhs = exprVisitor.visit(rhsNode.getChild(0));
@@ -388,7 +398,6 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(node.getChild(0).get("name"));
             code.append(typeString);
 
-
             // Assignment Code
             code.append(SPACE);
             code.append(ASSIGN).append(resOllirType);
@@ -397,6 +406,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append(lhs.getCode()).append(SPACE);
             code.append(rhsNode.get("op")).append(resOllirType).append(SPACE);
             code.append(rhs.getCode()).append(END_STMT);
+
             return code.toString();
         }
 

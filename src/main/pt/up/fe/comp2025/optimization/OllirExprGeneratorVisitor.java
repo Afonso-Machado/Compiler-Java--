@@ -72,7 +72,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
     }
 
     private OllirExprResult visitArrayAccess(JmmNode node, Void unused){
-        //TODO::if it is a direct acess no need to create a new temp
         StringBuilder computation = new StringBuilder();
 
         // Code to compute Index Expression
@@ -162,11 +161,15 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         List<String> local_names = table.getLocalVariables(current_method).stream()
                 .map(Symbol::getName).toList();
 
+        List<String> method_params = table.getParameters(current_method).stream()
+                .map(Symbol::getName).toList();
+
         JmmNode callerNode = node.getChild(0);
         OllirExprResult callerExpr = visit(callerNode); //only necessary for invoke virtual
-
-        if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this") || callerNode.getKind().equals("NewClass")) //if it is an object
+        System.out.println("CALLER EXPR" + callerExpr);
+        if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this") || callerNode.getKind().equals("NewClass") || method_params.contains(caller)) //if it is an object
         {
+            System.out.println(callerExpr.getComputation());
             computation.append(callerExpr.getComputation()); //computation of the caller
         }
 
@@ -277,6 +280,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         JmmNode method_of_caller = null;
 
         if(!table.getImports().contains(types.getExprType(callerNode).getName())){
+            System.out.println("here ");
             JmmNode current_class = node.getAncestor(CLASS_DECL).get();
             for(JmmNode method : current_class.getChildren(METHOD_DECL)){
                 if(method.get("name").equals(methodName)){
@@ -290,7 +294,7 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
             computation.append(INVOKE_STATIC);
             computation.append('(' + table.getClassName() + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
         }
-        else if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this")){ //if it is an object
+        else if(field_names.contains(caller) || local_names.contains(caller) || method_params.contains(caller)|| caller.equals("this")){ //if it is an object
             computation.append(INVOKE_VIRTUAL);
             computation.append('(' + callerExpr.getCode() + ", " + '"' + node.get("call") + '"' + paramsCode + ")" + ollirType);
         }
