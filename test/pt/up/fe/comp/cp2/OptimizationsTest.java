@@ -98,6 +98,7 @@ public class OptimizationsTest {
         CpUtils.assertEquals("Expected registers of variables 'a' and 'd' to be the same", aReg, varTable.get("d").getVirtualReg(), optimized);
 
     }
+
     @Test
     public void regAllocWithFields() {
 
