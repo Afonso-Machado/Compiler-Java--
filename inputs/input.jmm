@@ -1,6 +1,8 @@
-class InstSelection_if_lt {
-    public static void main(String[] args) {
-        boolean a;
-        a = 2 < 0;
-    }
+class A{
+int a;
+public static void main(String[] args){
+    int b;
+    b = a;
+
+}
 }
