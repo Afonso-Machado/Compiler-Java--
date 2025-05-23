@@ -1,8 +1,18 @@
 class A{
-int a;
-public static void main(String[] args){
-    int b;
-    b = a;
 
+    public static void main(String[] args){
+        A a;
+        int[] b;
+        int c;
+        a = new A();
+        a.f(args[0]);
+        b[0] = 1;
+        c = b[1];
+
+
+    }
+String f(String a){
+return a;
 }
+
 }

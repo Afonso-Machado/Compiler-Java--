@@ -8,6 +8,8 @@ import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
+import java.util.List;
+
 /**
  * Utility methods regarding types.
  */
@@ -54,8 +56,17 @@ public class TypeUtils {
         switch (kind) {
             case "Parenthesized":
                 return getExprType(expr.getChild(0));
-            case "ArrayAccess", "ArrayLength", "IntegerLiteral":
+            case "ArrayLength", "IntegerLiteral":
                 return new Type("int", false);
+            case "ArrayAccess":
+                JmmNode current_method_acess = expr.getAncestor(Kind.METHOD_DECL).get();
+                List<String> method_params = table.getParameters(current_method_acess.get("name")).stream()
+                        .map(Symbol::getName).toList();
+                if(current_method_acess.getBoolean("isStatic", false) && method_params.contains(expr.getChild(0).get("name"))){
+                    return new Type("String", false);
+                } else {
+                    return new Type("int", false);
+                }
             case "BinaryExpr":
                 switch (expr.get("op")) {
                     case "+", "-", "/", "*":

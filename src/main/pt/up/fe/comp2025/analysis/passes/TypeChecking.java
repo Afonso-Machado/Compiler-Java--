@@ -113,7 +113,7 @@ public class TypeChecking extends AnalysisVisitor {
         //  Loop sobre passedArgs.size() para lidar corretamente com varargs
         for (int i = 0; i < passedArgs.size(); i++) {
             Type actualType =  typeUtils.getExprType(passedArgs.get(i)); //get the actual type of parameter
-
+            System.out.println("actualType: " + actualType);
             if (hasVarargs && i >= expectedSize - 1) { //lidar com varargs
                 // Check if passed argument is an int array
                 if (actualType.isArray() && actualType.getName().equals("int")) {

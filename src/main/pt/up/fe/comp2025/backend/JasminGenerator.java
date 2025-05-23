@@ -204,7 +204,8 @@ public class JasminGenerator {
         currentMethod = method;
         labelCounter = 0;
         initializedArrays = new HashSet<>();
-
+        limit_locals = 0;
+        System.out.println("Generating method " + method.getVarTable());
         method.getVarTable().values().forEach(
                 var -> {
                     if (var.getVirtualReg() + 1 > limit_locals) {
@@ -487,7 +488,7 @@ public class JasminGenerator {
         StringBuilder code = new StringBuilder();
         String varName = arrayOperand.getName();
         System.out.println("Type:" + arrayOperand.getType());
-        if(initializedArrays.contains(varName)){
+        if(initializedArrays.contains(varName) || arrayOperand.getType().toString().equals("STRING")){
             code.append("aload");
         }
         else {
@@ -503,10 +504,15 @@ public class JasminGenerator {
         }
         code.append(NL);
         code.append(apply(arrayOperand.getIndexOperands().get(0)));
-        code.append("iaload");
+        if(arrayOperand.getType().toString().equals("STRING")){
+            code.append("aaload");
+        }
+        else {
+            code.append("iaload");
+        }
 
         code.append(NL);
-        stack_size++;
+
         return code.toString();
     }
 
