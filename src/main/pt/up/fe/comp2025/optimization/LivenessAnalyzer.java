@@ -73,7 +73,7 @@ public class LivenessAnalyzer {
         Set<String> def = defSets.get(inst);
         Set<String> use = useSets.get(inst);
 
-        System.out.println(inst);
+
 
         switch (inst.getInstType()) {
             case ASSIGN:
@@ -133,6 +133,7 @@ public class LivenessAnalyzer {
                 break;
 
         }
+
 
 
     }

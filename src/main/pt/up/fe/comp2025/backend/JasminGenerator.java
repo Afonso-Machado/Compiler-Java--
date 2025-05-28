@@ -89,7 +89,7 @@ public class JasminGenerator {
         var code = new StringBuilder();
 
         // Print the corresponding OLLIR code as a comment
-        code.append("; ").append(node.getClass().getName()).append(NL);
+        //code.append("; ").append(node.getClass().getName()).append(NL);
 
         code.append(generators.apply(node));
 
@@ -205,7 +205,6 @@ public class JasminGenerator {
         labelCounter = 0;
         initializedArrays = new HashSet<>();
         limit_locals = 0;
-        System.out.println("Generating method " + method.getVarTable());
         method.getVarTable().values().forEach(
                 var -> {
                     if (var.getVirtualReg() + 1 > limit_locals) {
@@ -216,7 +215,6 @@ public class JasminGenerator {
         limit_stack = 0;
         stack_size = 0;
 
-        System.out.println(method.getVarTable());
         var code = new StringBuilder();
 
         // calculate modifier
@@ -268,12 +266,10 @@ public class JasminGenerator {
 
         // unset method
         currentMethod = null;
-        //System.out.println("ENDING METHOD " + method.getMethodName());
         return code.toString();
     }
     private String generateArrayLength(ArrayLengthInstruction arrayLength) {
         var code = new StringBuilder();
-        System.out.println("Generating array length " + arrayLength.getCaller());
         code.append(apply(arrayLength.getCaller()));
         code.append("arraylength").append(NL);
 
@@ -281,7 +277,6 @@ public class JasminGenerator {
     }
     private String generateNew(NewInstruction newInst) {
         var code = new StringBuilder();
-        System.out.println("Generating new " + newInst);
         if(newInst.getOperands().size() > 1) {
             code.append(apply(newInst.getOperands().get(1)));
             code.append("newarray int").append(NL);
@@ -394,7 +389,6 @@ public class JasminGenerator {
     }
     private String generateUnaryOp(UnaryOpInstruction unaryOp) {
         var code = new StringBuilder();
-        System.out.println("Generating unary op " + unaryOp);
         code.append(apply(unaryOp.getOperand()));
         code.append("iconst_1").append(NL);
         code.append("ixor").append(NL);
@@ -484,10 +478,8 @@ public class JasminGenerator {
         return code.toString();
     }
     private String generateArrayOperand(ArrayOperand arrayOperand) {
-        System.out.println("Generating array operand " + arrayOperand);
         StringBuilder code = new StringBuilder();
         String varName = arrayOperand.getName();
-        System.out.println("Type:" + arrayOperand.getType());
         if(initializedArrays.contains(varName) || arrayOperand.getType().toString().equals("STRING")){
             code.append("aload");
         }
@@ -588,7 +580,6 @@ public class JasminGenerator {
     }
     private String generateCondBranch(CondBranchInstruction condBranch) {
         var code = new StringBuilder();
-        System.out.println("Generating cond branch " + apply(condBranch.getCondition()));
         // load value to compare
         code.append(apply(condBranch.getCondition()));
         if(stack_size > limit_stack) {

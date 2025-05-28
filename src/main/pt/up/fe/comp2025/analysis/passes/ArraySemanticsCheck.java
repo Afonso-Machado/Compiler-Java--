@@ -38,9 +38,9 @@ public class ArraySemanticsCheck extends AnalysisVisitor {
         JmmNode index = arrayAccess.getChild(1);
         Type arrayType = typeUtils.getExprType(array);
         Type indexType = typeUtils.getExprType(index);
-        System.out.println("Array: " + arrayType);
+
         JmmNode currentMethod = arrayAccess.getAncestor(Kind.METHOD_DECL).get();
-        System.out.println("Current method: " + currentMethod.get("name"));
+
         if (!arrayType.isArray()) {
             addReport(Report.newError(
                     Stage.SEMANTIC,

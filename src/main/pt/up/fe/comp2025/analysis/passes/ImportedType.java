@@ -20,7 +20,7 @@ public class ImportedType extends AnalysisVisitor {
 
     private Void visitParam(JmmNode param, SymbolTable table) {
         TypeUtils typeUtils = new TypeUtils(table);
-        System.out.println(param.getChild(0));
+
 
         Type paramType = TypeUtils.convertType(param.getObject("typeNode", JmmNode.class));
 

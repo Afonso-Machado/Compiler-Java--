@@ -166,10 +166,9 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
 
         JmmNode callerNode = node.getChild(0);
         OllirExprResult callerExpr = visit(callerNode); //only necessary for invoke virtual
-        System.out.println("CALLER EXPR" + callerExpr);
+
         if(field_names.contains(caller) || local_names.contains(caller) || caller.equals("this") || callerNode.getKind().equals("NewClass") || method_params.contains(caller)) //if it is an object
         {
-            System.out.println(callerExpr.getComputation());
             computation.append(callerExpr.getComputation()); //computation of the caller
         }
 
@@ -280,7 +279,6 @@ public class OllirExprGeneratorVisitor extends AJmmVisitor<Void, OllirExprResult
         JmmNode method_of_caller = null;
 
         if(!table.getImports().contains(types.getExprType(callerNode).getName())){
-            System.out.println("here ");
             JmmNode current_class = node.getAncestor(CLASS_DECL).get();
             for(JmmNode method : current_class.getChildren(METHOD_DECL)){
                 if(method.get("name").equals(methodName)){
