@@ -15,3 +15,7 @@ Currently, the project includes the following optimization:
 - Register Allocation, using flag -r=n
 - Constant Propagation and Constant Folding, using flag -o
 - Short Circuting of Boolean Expressions (always active)
+
+## Member Contributions
+
+All members of the group contributed equally to the project.
